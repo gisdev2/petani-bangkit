@@ -8,9 +8,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
+  // Removed "Full Map" from navigation
   const navItems = [
     { href: "/", label: "Dashboard", icon: BarChart3 },
-    { href: "/map", label: "Full Map", icon: MapIcon },
   ];
 
   const NavContent = () => (

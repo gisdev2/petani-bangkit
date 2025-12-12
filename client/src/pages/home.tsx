@@ -5,10 +5,18 @@ import { CostEstimator } from "@/components/cost-estimator";
 import { DonationTracker } from "@/components/donation-tracker";
 import { MOCK_PLANTATIONS } from "@/lib/mock-data";
 import { Button } from "@/components/ui/button";
-import { RefreshCw, Calendar } from "lucide-react";
+import { RefreshCw, Calendar, PlayCircle } from "lucide-react";
 import { UploadForm } from "@/components/upload-form";
+import videoThumbnail from "@assets/generated_images/field_activity_humanitarian_aid_distribution_in_aceh_indonesia.png";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function Home() {
+  const videos = [
+    { title: "Drone Survey: Aceh Tengah", duration: "2:15", date: "Dec 10, 2025" },
+    { title: "Aid Distribution: Bener Meriah", duration: "3:40", date: "Dec 08, 2025" },
+    { title: "Community Meeting: Gayo Lues", duration: "1:55", date: "Dec 05, 2025" },
+  ];
+
   return (
     <Layout>
       <div className="space-y-8 pb-10">
@@ -70,8 +78,45 @@ export default function Home() {
             <div className="lg:col-span-2">
                <CostEstimator plantations={MOCK_PLANTATIONS} />
             </div>
-            <div className="lg:col-span-1">
+            <div className="lg:col-span-1 space-y-6">
                <DonationTracker />
+               
+               {/* Field Activity Documentation */}
+               <Card className="border shadow-sm">
+                  <CardHeader className="pb-3 bg-muted/20">
+                    <CardTitle className="text-base font-semibold flex items-center gap-2">
+                       <PlayCircle className="size-4 text-primary" />
+                       Field Activity Logs
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <div className="divide-y">
+                      {videos.map((video, idx) => (
+                        <div key={idx} className="flex gap-3 p-3 hover:bg-muted/50 transition-colors cursor-pointer group">
+                          <div className="w-24 h-16 rounded overflow-hidden bg-muted flex-shrink-0 relative">
+                            <img src={videoThumbnail} alt="Thumbnail" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/10 transition-colors">
+                               <PlayCircle className="size-6 text-white opacity-90 shadow-sm" />
+                            </div>
+                          </div>
+                          <div className="flex flex-col justify-center">
+                             <h4 className="text-sm font-medium leading-tight group-hover:text-primary transition-colors">{video.title}</h4>
+                             <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
+                               <span>{video.date}</span>
+                               <span>•</span>
+                               <span>{video.duration}</span>
+                             </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="p-3 border-t text-center">
+                       <Button variant="ghost" size="sm" className="w-full h-8 text-xs text-muted-foreground hover:text-foreground">
+                          View All 12 Documentations
+                       </Button>
+                    </div>
+                  </CardContent>
+               </Card>
             </div>
           </section>
         </div>
