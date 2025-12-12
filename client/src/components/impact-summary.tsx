@@ -1,6 +1,6 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plantation } from "@/lib/types";
-import { AlertTriangle, Droplets, Mountain, CheckCircle } from "lucide-react";
+import { Droplets, Mountain, AlertTriangle, CheckCircle } from "lucide-react";
 
 interface ImpactSummaryProps {
   plantations: Plantation[];
@@ -11,103 +11,57 @@ export function ImpactSummary({ plantations }: ImpactSummaryProps) {
   const affected = plantations.filter(p => p.impact && p.impact.severity !== 'none');
   const totalAffectedArea = affected.reduce((acc, p) => acc + (p.impact?.affectedAreaHa || 0), 0);
   
-  const highImpact = plantations.filter(p => p.impact?.severity === 'high').length;
-  const mediumImpact = plantations.filter(p => p.impact?.severity === 'medium').length;
-  const lowImpact = plantations.filter(p => p.impact?.severity === 'low').length;
-  
   const floodCount = plantations.filter(p => p.impact?.isFlooded).length;
   const landslideCount = plantations.filter(p => p.impact?.isLandslide).length;
+  const heavyCount = plantations.filter(p => p.impact?.severity === 'high').length;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-      <Card className="border-l-4 border-l-red-500">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">Affected Area</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-2xl font-bold">{totalAffectedArea.toFixed(1)} <span className="text-sm font-normal text-muted-foreground">/ {totalArea.toFixed(1)} Ha</span></div>
-          <p className="text-xs text-muted-foreground mt-1">
-            {((totalAffectedArea / totalArea) * 100).toFixed(0)}% of total monitored land
-          </p>
-        </CardContent>
+    <div className="grid grid-cols-2 md:grid-cols-1 gap-2">
+      {/* Affected Area Card */}
+      <Card className="border-l-2 border-l-red-500 shadow-sm">
+        <div className="p-3">
+          <div className="text-[10px] uppercase font-bold text-muted-foreground mb-1">Affected Area</div>
+          <div className="flex items-baseline gap-1">
+            <span className="text-lg font-bold text-foreground">{totalAffectedArea.toFixed(1)}</span>
+            <span className="text-xs text-muted-foreground">/ {totalArea.toFixed(1)} Ha</span>
+          </div>
+          <div className="text-[10px] text-red-600 font-medium mt-1">
+            {((totalAffectedArea / totalArea) * 100).toFixed(0)}% Damaged
+          </div>
+        </div>
       </Card>
 
-      <Card className="border-l-4 border-l-blue-500">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">Flood Detection</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-2">
-            <Droplets className="size-5 text-blue-500" />
-            <div className="text-2xl font-bold">{floodCount} <span className="text-sm font-normal text-muted-foreground">Locations</span></div>
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            Detected via Sentinel-1 SAR
-          </p>
-        </CardContent>
+      {/* Flood Detection */}
+      <Card className="border-l-2 border-l-blue-500 shadow-sm">
+        <div className="p-3">
+           <div className="flex items-center justify-between mb-1">
+              <div className="text-[10px] uppercase font-bold text-muted-foreground">Flood</div>
+              <Droplets className="size-3 text-blue-500" />
+           </div>
+           <div className="text-lg font-bold">{floodCount} <span className="text-xs font-normal text-muted-foreground">Locs</span></div>
+        </div>
       </Card>
 
-      <Card className="border-l-4 border-l-amber-700">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">Landslide Risk</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-2">
-            <Mountain className="size-5 text-amber-700" />
-            <div className="text-2xl font-bold">{landslideCount} <span className="text-sm font-normal text-muted-foreground">Locations</span></div>
-          </div>
-          <p className="text-xs text-muted-foreground mt-1">
-            Slope & terrain change analysis
-          </p>
-        </CardContent>
+      {/* Landslide Detection */}
+      <Card className="border-l-2 border-l-amber-700 shadow-sm">
+        <div className="p-3">
+           <div className="flex items-center justify-between mb-1">
+              <div className="text-[10px] uppercase font-bold text-muted-foreground">Landslide</div>
+              <Mountain className="size-3 text-amber-700" />
+           </div>
+           <div className="text-lg font-bold">{landslideCount} <span className="text-xs font-normal text-muted-foreground">Locs</span></div>
+        </div>
       </Card>
 
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">Severity Breakdown</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-end gap-2 text-xs h-10 mt-1">
-            {highImpact > 0 && (
-              <div 
-                className="bg-red-500 text-white flex items-center justify-center rounded-sm" 
-                style={{ width: `${(highImpact / plantations.length) * 100}%`, height: '100%' }}
-              >
-                {highImpact}
-              </div>
-            )}
-            {mediumImpact > 0 && (
-              <div 
-                className="bg-orange-500 text-white flex items-center justify-center rounded-sm" 
-                style={{ width: `${(mediumImpact / plantations.length) * 100}%`, height: '80%' }}
-              >
-                {mediumImpact}
-              </div>
-            )}
-            {lowImpact > 0 && (
-              <div 
-                className="bg-yellow-500 text-white flex items-center justify-center rounded-sm" 
-                style={{ width: `${(lowImpact / plantations.length) * 100}%`, height: '60%' }}
-              >
-                {lowImpact}
-              </div>
-            )}
-            {(plantations.length - affected.length) > 0 && (
-              <div 
-                className="bg-green-500 text-white flex items-center justify-center rounded-sm" 
-                style={{ width: `${((plantations.length - affected.length) / plantations.length) * 100}%`, height: '40%' }}
-              >
-                {plantations.length - affected.length}
-              </div>
-            )}
-          </div>
-          <div className="flex justify-between text-[10px] text-muted-foreground mt-1">
-            <span>Heavy</span>
-            <span>Med</span>
-            <span>Light</span>
-            <span>Safe</span>
-          </div>
-        </CardContent>
+      {/* Heavy Severity */}
+      <Card className="bg-red-50/50 border-red-100 shadow-sm col-span-2 md:col-span-1">
+        <div className="p-3 flex items-center justify-between">
+           <div>
+             <div className="text-[10px] uppercase font-bold text-red-800/70">Critical</div>
+             <div className="text-lg font-bold text-red-700">{heavyCount} <span className="text-xs font-normal text-red-600/70">Units</span></div>
+           </div>
+           <AlertTriangle className="size-5 text-red-500/50" />
+        </div>
       </Card>
     </div>
   );

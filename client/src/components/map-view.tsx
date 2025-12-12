@@ -1,9 +1,8 @@
-import { MapContainer, TileLayer, Polygon, Popup, Marker } from 'react-leaflet';
+import { MapContainer, TileLayer, Polygon, Popup } from 'react-leaflet';
 import { Plantation } from '@/lib/types';
 import { generatePolygon } from '@/lib/mock-data';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { useEffect } from 'react';
 
 // Fix for default marker icon in Leaflet with Webpack/Vite
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -28,12 +27,12 @@ const SEVERITY_COLORS = {
 
 export function MapView({ plantations, center = [4.65, 96.85], zoom = 11 }: MapViewProps) {
   return (
-    <div className="min-h-[300px] h-[50vh] md:h-[500px] w-full rounded-lg overflow-hidden border shadow-sm relative z-0">
+    <div className="h-full w-full relative z-0">
       <MapContainer 
         center={center} 
         zoom={zoom} 
         style={{ height: '100%', width: '100%' }}
-        scrollWheelZoom={false}
+        scrollWheelZoom={true}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
@@ -80,25 +79,25 @@ export function MapView({ plantations, center = [4.65, 96.85], zoom = 11 }: MapV
         })}
       </MapContainer>
       
-      {/* Legend */}
-      <div className="absolute bottom-4 right-4 bg-white/90 backdrop-blur p-3 rounded-md shadow-md border text-xs z-[1000]">
-        <h4 className="font-bold mb-2">Impact Severity</h4>
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-red-500"></span>
-            <span>Heavy Damage</span>
+      {/* Legend - More compact */}
+      <div className="absolute bottom-4 right-4 bg-white/90 backdrop-blur p-2 rounded-md shadow-md border text-[10px] z-[1000]">
+        <h4 className="font-bold mb-1.5">Severity</h4>
+        <div className="space-y-1">
+          <div className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+            <span>Heavy</span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-orange-500"></span>
-            <span>Medium Damage</span>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+            <span>Medium</span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-yellow-500"></span>
-            <span>Light Damage</span>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-yellow-500"></span>
+            <span>Light</span>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-green-500"></span>
-            <span>No Impact</span>
+          <div className="flex items-center gap-1.5">
+            <span className="w-2.5 h-2.5 rounded-full bg-green-500"></span>
+            <span>Safe</span>
           </div>
         </div>
       </div>
