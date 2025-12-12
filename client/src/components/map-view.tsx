@@ -28,7 +28,7 @@ const SEVERITY_COLORS = {
 
 export function MapView({ plantations, center = [4.65, 96.85], zoom = 11 }: MapViewProps) {
   return (
-    <div className="h-[500px] w-full rounded-lg overflow-hidden border shadow-sm relative z-0">
+    <div className="min-h-[300px] h-[50vh] md:h-[500px] w-full rounded-lg overflow-hidden border shadow-sm relative z-0">
       <MapContainer 
         center={center} 
         zoom={zoom} 
