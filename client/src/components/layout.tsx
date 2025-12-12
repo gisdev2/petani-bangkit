@@ -9,9 +9,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
 
   const navItems = [
-    { href: "/", label: "Home", icon: Home },
-    { href: "/dashboard", label: "Analysis Dashboard", icon: BarChart3 },
-    { href: "/map", label: "Map View", icon: MapIcon },
+    { href: "/", label: "Dashboard", icon: BarChart3 },
+    { href: "/map", label: "Full Map", icon: MapIcon },
   ];
 
   const NavContent = () => (
