@@ -51,7 +51,7 @@ export function MapView({ plantations, center = [4.65, 96.85], zoom = 11 }: MapV
               pathOptions={{ 
                 color: color, 
                 fillColor: color, 
-                fillOpacity: 0.4,
+                fillOpacity: 0.2,
                 weight: 2
               }}
             >
