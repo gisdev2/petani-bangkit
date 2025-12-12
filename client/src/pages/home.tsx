@@ -9,92 +9,115 @@ import { RefreshCw, Calendar, PlayCircle } from "lucide-react";
 import { UploadForm } from "@/components/upload-form";
 import videoThumbnail from "@assets/generated_images/field_activity_humanitarian_aid_distribution_in_aceh_indonesia.png";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function Home() {
   const videos = [
-    { title: "Drone Survey: Aceh Tengah", duration: "2:15", date: "Dec 10" },
-    { title: "Aid Distribution", duration: "3:40", date: "Dec 08" },
+    { title: "Drone Survey: Aceh Tengah", duration: "2:15", date: "Dec 10, 2025" },
+    { title: "Aid Distribution: Bener Meriah", duration: "3:40", date: "Dec 08, 2025" },
+    { title: "Community Meeting: Gayo Lues", duration: "1:55", date: "Dec 05, 2025" },
   ];
 
   return (
     <Layout>
-      <div className="grid grid-cols-12 gap-3 h-full">
-        
-        {/* LEFT PANEL: Controls & Stats (20%) */}
-        <div className="col-span-12 md:col-span-3 lg:col-span-2 flex flex-col gap-3 h-full overflow-hidden">
-           {/* Actions */}
-           <div className="grid grid-cols-2 gap-2 shrink-0">
-             <Button variant="outline" size="sm" className="h-8 text-xs gap-1 border-dashed">
-                <Calendar className="size-3" />
-                Nov 25-Dec 11
+      <div className="space-y-6">
+        {/* Header Section */}
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
+          <div>
+            <h1 className="text-3xl md:text-4xl font-heading font-bold text-foreground tracking-tight">
+              Impact Analysis Dashboard
+            </h1>
+            <p className="text-muted-foreground mt-2 text-lg">
+              Real-time flood & landslide detection for Aceh & North Sumatra (Nov 25, 2025 Event)
+            </p>
+          </div>
+          
+          <div className="flex flex-wrap items-center gap-3">
+             <Button variant="outline" size="lg" className="h-10 px-4 border shadow-sm font-medium text-sm gap-2 bg-background hover:bg-muted/50 transition-all w-full md:w-auto">
+                <Calendar className="size-4 text-muted-foreground" />
+                Nov 25 - Dec 11, 2025
              </Button>
-             <Button variant="outline" size="sm" className="h-8 text-xs gap-1">
-                <RefreshCw className="size-3" />
-                Refresh
+             <Button size="lg" variant="outline" className="h-10 px-4 font-medium text-sm gap-2 shadow-sm bg-background hover:bg-muted/50 text-foreground border w-full md:w-auto">
+                <RefreshCw className="size-4" />
+                Refresh Data
              </Button>
-           </div>
-
-           {/* Upload (Compact) */}
-           <div className="shrink-0">
-             <UploadForm />
-           </div>
-
-           {/* Impact Stats (Vertical Scroll if needed) */}
-           <ScrollArea className="flex-1 pr-2">
-             <div className="space-y-3">
-               <ImpactSummary plantations={MOCK_PLANTATIONS} />
-             </div>
-           </ScrollArea>
-        </div>
-
-        {/* CENTER PANEL: Map (50%) */}
-        <div className="col-span-12 md:col-span-6 lg:col-span-7 h-full flex flex-col gap-3 overflow-hidden">
-          <div className="flex-1 bg-card rounded-lg border shadow-sm overflow-hidden relative">
-             <div className="absolute top-3 left-3 z-[400] bg-background/90 backdrop-blur px-2 py-1 rounded text-xs font-semibold shadow border">
-               Spatial Visualization (Sentinel-1)
-             </div>
-             <div className="h-full w-full">
-                {/* MapView needs to handle 100% height internally now */}
-                <MapView plantations={MOCK_PLANTATIONS} />
-             </div>
           </div>
         </div>
 
-        {/* RIGHT PANEL: Recovery & Donation (30%) */}
-        <div className="col-span-12 md:col-span-3 lg:col-span-3 flex flex-col gap-3 h-full overflow-hidden">
-           {/* Donation - High Priority */}
-           <div className="shrink-0">
+        {/* Input Section - Horizontal */}
+        <section>
+           <UploadForm />
+        </section>
+
+        {/* Map Section - Enlarged/Maximized */}
+        <section className="bg-card rounded-xl border shadow-sm overflow-hidden">
+           <div className="p-4 border-b bg-muted/20 flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <h2 className="text-lg font-heading font-semibold flex items-center gap-2">
+                <span className="w-2 h-6 bg-primary rounded-full"></span>
+                Spatial Visualization
+              </h2>
+              <div className="flex items-center gap-4">
+                <span className="text-xs font-medium text-muted-foreground bg-background border px-2 py-1 rounded-full shadow-sm whitespace-nowrap">
+                  Source: Sentinel-1 SAR (10m Resolution)
+                </span>
+              </div>
+           </div>
+           {/* Height increased to 70vh for "Maximized" feel */}
+           <div className="h-[70vh] w-full">
+             <MapView plantations={MOCK_PLANTATIONS} />
+           </div>
+        </section>
+
+        {/* Summary Stats - Horizontal Grid */}
+        <section>
+          <ImpactSummary plantations={MOCK_PLANTATIONS} />
+        </section>
+
+        {/* Recovery & Donation Grid */}
+        <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2">
+             <CostEstimator plantations={MOCK_PLANTATIONS} />
+          </div>
+          <div className="lg:col-span-1 space-y-6">
              <DonationTracker />
-           </div>
-
-           {/* Cost Estimator - Scrollable */}
-           <div className="flex-1 min-h-0 bg-card rounded-lg border shadow-sm overflow-hidden flex flex-col">
-             <ScrollArea className="flex-1">
-                <CostEstimator plantations={MOCK_PLANTATIONS} />
-             </ScrollArea>
-           </div>
-
-           {/* Videos - Compact */}
-           <Card className="shrink-0 border shadow-sm bg-muted/20">
-              <CardContent className="p-2">
-                <div className="flex gap-2 overflow-x-auto pb-1">
-                  {videos.map((video, idx) => (
-                    <div key={idx} className="flex gap-2 items-center min-w-[180px] bg-background p-1.5 rounded border cursor-pointer hover:border-primary transition-colors">
-                      <div className="w-10 h-10 rounded bg-muted flex-shrink-0 relative overflow-hidden">
-                        <img src={videoThumbnail} alt="Thumb" className="w-full h-full object-cover" />
+             
+             {/* Field Activity Documentation */}
+             <Card className="border shadow-sm">
+                <CardHeader className="pb-3 bg-muted/20">
+                  <CardTitle className="text-base font-semibold flex items-center gap-2">
+                     <PlayCircle className="size-4 text-primary" />
+                     Field Activity Logs
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="p-0">
+                  <div className="divide-y">
+                    {videos.map((video, idx) => (
+                      <div key={idx} className="flex gap-3 p-3 hover:bg-muted/50 transition-colors cursor-pointer group">
+                        <div className="w-24 h-16 rounded overflow-hidden bg-muted flex-shrink-0 relative">
+                          <img src={videoThumbnail} alt="Thumbnail" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/10 transition-colors">
+                             <PlayCircle className="size-6 text-white opacity-90 shadow-sm" />
+                          </div>
+                        </div>
+                        <div className="flex flex-col justify-center">
+                           <h4 className="text-sm font-medium leading-tight group-hover:text-primary transition-colors">{video.title}</h4>
+                           <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
+                             <span>{video.date}</span>
+                             <span>•</span>
+                             <span>{video.duration}</span>
+                           </div>
+                        </div>
                       </div>
-                      <div className="flex flex-col overflow-hidden">
-                         <span className="text-[10px] font-medium truncate">{video.title}</span>
-                         <span className="text-[9px] text-muted-foreground">{video.date}</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-           </Card>
-        </div>
-
+                    ))}
+                  </div>
+                  <div className="p-3 border-t text-center">
+                     <Button variant="ghost" size="sm" className="w-full h-8 text-xs text-muted-foreground hover:text-foreground">
+                        View All 12 Documentations
+                     </Button>
+                  </div>
+                </CardContent>
+             </Card>
+          </div>
+        </section>
       </div>
     </Layout>
   );
