@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Upload, FileUp, MapPin, Loader2, ArrowRight } from "lucide-react";
+import { Upload, FileUp, MapPin, Loader2, Search, Plus } from "lucide-react";
 import { useState } from "react";
 import { useLocation } from "wouter";
 
@@ -21,65 +21,69 @@ export function UploadForm() {
   };
 
   return (
-    <Card className="h-full border-none shadow-none bg-transparent">
-      <CardHeader className="px-0 pt-0">
-        <CardTitle className="text-xl font-heading font-semibold flex items-center gap-2">
-          <Upload className="size-5 text-primary" />
-          Add New Plantation Data
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          Upload spatial files to instantly detect flood impact.
-        </p>
-      </CardHeader>
-      <CardContent className="px-0">
-        <form onSubmit={handleUpload} className="space-y-6">
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="file-upload" className="font-medium text-foreground">1. Upload Spatial File</Label>
-              <div className="border-2 border-dashed border-input hover:border-primary/50 transition-colors rounded-lg p-6 flex flex-col items-center justify-center bg-card text-center cursor-pointer group">
-                <div className="size-10 rounded-full bg-muted group-hover:bg-primary/10 flex items-center justify-center mb-2 transition-colors">
-                  <FileUp className="size-5 text-muted-foreground group-hover:text-primary transition-colors" />
+    <Card className="border-none shadow-sm bg-card/50 backdrop-blur-sm">
+      <CardContent className="p-4">
+        <form onSubmit={handleUpload} className="flex flex-col md:flex-row items-end md:items-center gap-4">
+          
+          {/* File Upload Section */}
+          <div className="flex-1 w-full md:w-auto">
+            <Label htmlFor="file-upload" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
+              1. Upload Spatial Data
+            </Label>
+            <div className="relative group">
+              <Input 
+                id="file-upload" 
+                type="file" 
+                className="opacity-0 absolute inset-0 w-full h-full cursor-pointer z-10" 
+              />
+              <div className="flex items-center gap-3 px-3 py-2 bg-background border rounded-md group-hover:border-primary/50 transition-colors h-10">
+                <div className="bg-primary/10 p-1 rounded">
+                  <FileUp className="size-4 text-primary" />
                 </div>
-                <p className="text-sm font-medium">Click to browse or drag file</p>
-                <p className="text-xs text-muted-foreground mt-1">Supports KML, GeoJSON, SHP</p>
-                <Input id="file-upload" type="file" className="hidden" />
-              </div>
-            </div>
-            
-            <div className="relative py-2">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">Or Manual Entry</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-               <Label className="font-medium text-foreground">2. Enter Coordinates</Label>
-               <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Input id="lat" placeholder="Latitude (e.g., 4.65)" className="h-10" />
-                </div>
-                <div className="space-y-1.5">
-                  <Input id="lng" placeholder="Longitude (e.g., 96.85)" className="h-10" />
-                </div>
+                <span className="text-sm text-muted-foreground truncate">Choose KML/GeoJSON...</span>
               </div>
             </div>
           </div>
 
-          <Button type="submit" size="lg" className="w-full h-12 text-base font-semibold shadow-md" disabled={isUploading}>
-            {isUploading ? (
-              <>
-                <Loader2 className="mr-2 size-5 animate-spin" />
-                Analyzing Sentinel-1 Data...
-              </>
-            ) : (
-              <>
-                Start Analysis <ArrowRight className="ml-2 size-5" />
-              </>
-            )}
-          </Button>
+          <div className="hidden md:flex items-center h-10 pt-6">
+            <span className="text-xs font-bold text-muted-foreground uppercase">OR</span>
+          </div>
+
+          {/* Coordinates Section */}
+          <div className="flex-[2] w-full md:w-auto flex gap-3">
+            <div className="flex-1">
+              <Label htmlFor="lat" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
+                Latitude
+              </Label>
+              <div className="relative">
+                <MapPin className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+                <Input id="lat" placeholder="4.65" className="pl-9 bg-background h-10" />
+              </div>
+            </div>
+            <div className="flex-1">
+              <Label htmlFor="lng" className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1.5 block">
+                Longitude
+              </Label>
+              <Input id="lng" placeholder="96.85" className="bg-background h-10" />
+            </div>
+          </div>
+
+          {/* Action Button */}
+          <div className="w-full md:w-auto pt-6">
+            <Button type="submit" size="default" className="w-full md:w-auto h-10 font-semibold shadow-sm bg-primary hover:bg-primary/90 min-w-[140px]" disabled={isUploading}>
+              {isUploading ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" />
+                  Processing...
+                </>
+              ) : (
+                <>
+                  <Plus className="mr-2 size-4" />
+                  Add Data
+                </>
+              )}
+            </Button>
+          </div>
         </form>
       </CardContent>
     </Card>
