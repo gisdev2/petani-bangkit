@@ -1,3 +1,24 @@
+export interface Plantation {
+  id: string;
+  name: string;
+  owner: string;
+  village: string;
+  district: string;
+  areaHa: number;
+  cropType: string;
+  coordinates: [number, number];
+  polygon?: [number, number][];
+  status: string;
+  impact?: {
+    isFlooded: boolean;
+    isLandslide: boolean;
+    severity: 'high' | 'medium' | 'low' | 'none';
+    affectedAreaHa: number;
+    confidence: number;
+    lastUpdated: string;
+  };
+}
+
 export interface CostEstimate {
   basicNeeds: number;
   landRecovery: number;
