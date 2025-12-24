@@ -262,18 +262,11 @@ export function MapView({
                       pathOptions={{
                         color: '#8B5C2A',
                         fillColor: '#D2B48C',
-                        fillOpacity: 0.3,
-                        weight: 2,
-                      }}
-                      eventHandlers={{
-                        click: () => setSelectedDistrictForPopup(selectedDistrict),
+                        fillOpacity: 0.25,
+                        weight: 3,
                       }}
                       data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
-                    >
-                      <Popup>
-                        <DistrictPopup district={selectedDistrict} onClose={() => {}} />
-                      </Popup>
-                    </Polygon>
+                    />
                   );
                 }
                 return null;
@@ -291,18 +284,11 @@ export function MapView({
                     pathOptions={{
                       color: '#8B5C2A',
                       fillColor: '#D2B48C',
-                      fillOpacity: 0.3,
-                      weight: 2,
-                    }}
-                    eventHandlers={{
-                      click: () => setSelectedDistrictForPopup(selectedDistrict),
+                      fillOpacity: 0.25,
+                      weight: 3,
                     }}
                     data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
-                  >
-                    <Popup>
-                      <DistrictPopup district={selectedDistrict} onClose={() => {}} />
-                    </Popup>
-                  </Polygon>
+                  />
                 );
               }
             }
@@ -316,18 +302,11 @@ export function MapView({
                   pathOptions={{
                     color: '#8B5C2A',
                     fillColor: '#D2B48C',
-                    fillOpacity: 0.3,
-                    weight: 2,
-                  }}
-                  eventHandlers={{
-                    click: () => setSelectedDistrictForPopup(selectedDistrict),
+                    fillOpacity: 0.25,
+                    weight: 3,
                   }}
                   data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
-                >
-                  <Popup>
-                    <DistrictPopup district={selectedDistrict} onClose={() => {}} />
-                  </Popup>
-                </Polygon>
+                />
               );
             }
             

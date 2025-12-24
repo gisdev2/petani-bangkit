@@ -3,6 +3,7 @@ import { MapView } from "@/components/map-view";
 import { ImpactSummary } from "@/components/impact-summary";
 import { CostEstimator } from "@/components/cost-estimator";
 import { DonationTracker } from "@/components/donation-tracker";
+import { DistrictDetailPanel } from "@/components/district-detail-panel";
 import { MOCK_PLANTATIONS } from "@/lib/mock-data";
 import { Button } from "@/components/ui/button";
 import { RefreshCw, PlayCircle } from "lucide-react";
@@ -299,7 +300,7 @@ export default function Home() {
           <UploadForm onDistrictSelect={handleDistrictSelect} geojsonData={geojsonData} loading={loadingAnalyze} />
         </section>
 
-        {/* Map Section */}
+        {/* Map Section with Detail Panel */}
         <section className="bg-card rounded-xl border shadow-sm overflow-hidden">
           <div className="p-4 border-b bg-muted/20 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <h2 className="text-lg font-heading font-semibold flex items-center gap-2">
@@ -312,11 +313,21 @@ export default function Home() {
               </span>
             </div>
           </div>
-          <div className="h-[70vh] w-full">
-            <MapView
-              plantations={MOCK_PLANTATIONS}
-              selectedDistrict={selectedDistrict || undefined}
-            />
+          <div className="h-[70vh] w-full flex">
+            <div className="flex-1 overflow-hidden">
+              <MapView
+                plantations={MOCK_PLANTATIONS}
+                selectedDistrict={selectedDistrict || undefined}
+              />
+            </div>
+            {selectedDistrict && (
+              <div className="w-96 max-h-[70vh] bg-background border-l flex flex-col">
+                <DistrictDetailPanel
+                  district={selectedDistrict}
+                  onClose={() => setSelectedDistrict(null)}
+                />
+              </div>
+            )}
           </div>
         </section>
 
