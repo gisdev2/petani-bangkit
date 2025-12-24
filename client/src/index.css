@@ -1,0 +1,64 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: hsl(210 20% 98%);
+  --color-foreground: hsl(220 15% 20%);
+  
+  --color-card: hsl(0 0% 100%);
+  --color-card-foreground: hsl(220 15% 20%);
+  
+  --color-popover: hsl(0 0% 100%);
+  --color-popover-foreground: hsl(220 15% 20%);
+  
+  --color-primary: hsl(160 50% 30%); /* Plantation Green */
+  --color-primary-foreground: hsl(0 0% 100%);
+  
+  --color-secondary: hsl(30 40% 90%); /* Light Soil */
+  --color-secondary-foreground: hsl(30 50% 30%);
+  
+  --color-muted: hsl(220 10% 90%);
+  --color-muted-foreground: hsl(220 10% 50%);
+  
+  --color-accent: hsl(200 60% 90%);
+  --color-accent-foreground: hsl(200 70% 30%);
+  
+  --color-destructive: hsl(0 70% 50%);
+  --color-destructive-foreground: hsl(0 0% 100%);
+  
+  --color-border: hsl(220 10% 85%);
+  --color-input: hsl(220 10% 85%);
+  --color-ring: hsl(160 50% 30%);
+  
+  --color-chart-1: hsl(160 50% 40%); /* Green */
+  --color-chart-2: hsl(30 60% 50%); /* Brown */
+  --color-chart-3: hsl(200 70% 50%); /* Blue */
+  --color-chart-4: hsl(0 70% 60%); /* Red/Alert */
+  --color-chart-5: hsl(40 80% 60%); /* Orange/Warning */
+
+  --font-sans: 'Inter', sans-serif;
+  --font-heading: 'Outfit', sans-serif;
+  
+  --radius-sm: 0.3rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading tracking-tight;
+  }
+}
+
+/* Custom Progress Bar Styling override for shadcn/ui Progress if needed */
+.progress-indicator {
+  transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
