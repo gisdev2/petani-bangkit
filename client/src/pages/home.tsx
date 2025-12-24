@@ -9,7 +9,8 @@ import { RefreshCw, PlayCircle } from "lucide-react";
 import { UploadForm } from "@/components/upload-form";
 import videoThumbnail from "@assets/generated_images/field_activity_humanitarian_aid_distribution_in_aceh_indonesia.png";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { DistrictData } from "@/lib/geojson-utils";
 
 const videos = [
   { title: "Drone Survey: Aceh Tengah", duration: "2:15", date: "Dec 10, 2025" },
@@ -19,38 +20,35 @@ const videos = [
 
 export default function Home() {
   const [showReferences, setShowReferences] = useState(false);
-
-  const [uploadedGeojson, setUploadedGeojson] = useState<any>(null);
-  const [analyzeResult, setAnalyzeResult] = useState<any>(null);
+  const [geojsonData, setGeojsonData] = useState<any>(null);
+  const [selectedDistrict, setSelectedDistrict] = useState<DistrictData | null>(null);
   const [loadingAnalyze, setLoadingAnalyze] = useState(false);
-  const [dateRange, setDateRange] = useState<[number, number]>([2021, 2025]);
-  const [selectedCommodities, setSelectedCommodities] = useState<string[]>([]);
 
-  // Handler untuk UploadForm
-  const handleGeojsonUpload = async (payload: any) => {
-    // payload: { geojson, dateRange, commodities }
-    setUploadedGeojson(payload.geojson);
-    setDateRange(payload.dateRange);
-    setSelectedCommodities(payload.commodities);
+  // Load geojson on mount
+  useEffect(() => {
+    const loadGeoJSON = async () => {
+      try {
+        const response = await fetch('/GAUL2024_L2_Aceh_Sumut_Sumbar_1766544204812.geojson');
+        const data = await response.json();
+        setGeojsonData(data);
+      } catch (e) {
+        console.error('Failed to load geojson:', e);
+      }
+    };
+    loadGeoJSON();
+  }, []);
+
+  // Handler untuk UploadForm - now handles district selection
+  const handleDistrictSelect = async (payload: any) => {
+    // payload: { district, geojson }
+    setSelectedDistrict(payload.district);
     setLoadingAnalyze(true);
 
     try {
-      const years = Array.from(
-        { length: payload.dateRange[1] - payload.dateRange[0] + 1 },
-        (_: unknown, i: number) => payload.dateRange[0] + i
-      );
-
-      const res = await fetch("http://localhost:8000/api/v1/gee/flood/analyze", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ geojson: payload.geojson, years }),
-      });
-
-      const data = await res.json();
-      setAnalyzeResult(data);
+      // Simulate analysis
+      await new Promise(resolve => setTimeout(resolve, 500));
     } catch (e) {
-      console.error("Failed to analyze flood data:", e);
-      setAnalyzeResult(null);
+      console.error("Failed to analyze district data:", e);
     } finally {
       setLoadingAnalyze(false);
     }
@@ -298,7 +296,7 @@ export default function Home() {
 
         {/* Input Section */}
         <section>
-          <UploadForm onGeojsonUpload={handleGeojsonUpload} loading={loadingAnalyze} />
+          <UploadForm onDistrictSelect={handleDistrictSelect} geojsonData={geojsonData} loading={loadingAnalyze} />
         </section>
 
         {/* Map Section */}
@@ -310,17 +308,14 @@ export default function Home() {
             </h2>
             <div className="flex items-center gap-4">
               <span className="text-xs font-medium text-muted-foreground bg-background border px-2 py-1 rounded-full shadow-sm whitespace-nowrap">
-                Source: Sentinel-1 SAR (10m Resolution)
+                Source: GAUL 2024 District Boundaries
               </span>
             </div>
           </div>
           <div className="h-[70vh] w-full">
             <MapView
               plantations={MOCK_PLANTATIONS}
-              uploadedGeojson={uploadedGeojson}
-              analyzeResult={analyzeResult}
-              dateRange={dateRange}
-              selectedCommodities={selectedCommodities}
+              selectedDistrict={selectedDistrict || undefined}
             />
           </div>
         </section>

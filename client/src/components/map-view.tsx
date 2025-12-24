@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Polygon, Popup, GeoJSON } from 'react-leaflet';
 import { Plantation } from '@/lib/types';
 import { generatePolygon } from '@/lib/mock-data';
+import { DistrictData, getGeometryForMap } from '@/lib/geojson-utils';
+import { DistrictPopup } from './district-popup';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
@@ -13,6 +15,21 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
 
+// Helper function to extract coordinates from geometry
+function getCoordinatesFromGeometry(geometry: any): [number, number][] {
+  if (!geometry) return [];
+  
+  if (geometry.type === 'Polygon' && geometry.coordinates && geometry.coordinates[0]) {
+    return geometry.coordinates[0].map((coord: [number, number]) => [coord[1], coord[0]]);
+  }
+  
+  if (geometry.type === 'MultiPolygon' && geometry.coordinates && geometry.coordinates[0]) {
+    return geometry.coordinates[0][0].map((coord: [number, number]) => [coord[1], coord[0]]);
+  }
+  
+  return [];
+}
+
 interface MapViewProps {
   plantations: Plantation[];
   center?: [number, number];
@@ -21,6 +38,7 @@ interface MapViewProps {
   analyzeResult?: any;
   dateRange?: [number, number];
   selectedCommodities?: string[];
+  selectedDistrict?: DistrictData;
 }
 
 const SEVERITY_COLORS = {
@@ -38,6 +56,7 @@ export function MapView({
   analyzeResult,
   dateRange = [2021, 2025],
   selectedCommodities = [],
+  selectedDistrict,
 }: MapViewProps) {
   // Basemap state: 'osm' | 'satellite' | 'dark'
   const [basemap, setBasemap] = useState<'osm' | 'satellite' | 'dark'>('osm');
@@ -46,6 +65,9 @@ export function MapView({
 
   // Modal state for References
   const [showReferences, setShowReferences] = useState(false);
+
+  // District popup state
+  const [selectedDistrictForPopup, setSelectedDistrictForPopup] = useState<DistrictData | null>(null);
 
   // Layer toggles and opacity
   const [showFloodHazard, setShowFloodHazard] = useState(true);
@@ -136,8 +158,8 @@ export function MapView({
           zoom={zoom}
           style={{ height: '100%', width: '100%' }}
           scrollWheelZoom
-          whenCreated={(mapInstance) => {
-            mapRef.current = mapInstance;
+          ref={(mapInstance: any) => {
+            if (mapInstance) mapRef.current = mapInstance;
           }}
         >
           <TileLayer
@@ -202,8 +224,29 @@ export function MapView({
             />
           )}
 
+          {/* Selected District Polygon */}
+          {selectedDistrict && (
+            <Polygon
+              positions={getCoordinatesFromGeometry(getGeometryForMap(selectedDistrict.geometry))}
+              pathOptions={{
+                color: '#8B5C2A',
+                fillColor: '#D2B48C',
+                fillOpacity: 0.3,
+                weight: 2,
+              }}
+              eventHandlers={{
+                click: () => setSelectedDistrictForPopup(selectedDistrict),
+              }}
+              data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
+            >
+              <Popup>
+                <DistrictPopup district={selectedDistrict} onClose={() => {}} />
+              </Popup>
+            </Polygon>
+          )}
+
           {/* Uploaded GeoJSON Polygon */}
-          {uploadedGeojson && (
+          {uploadedGeojson && !selectedDistrict && (
             <GeoJSON
               data={uploadedGeojson}
               style={{ color: '#8B5C2A', fillColor: 'transparent', fillOpacity: 0, weight: 3 }}
@@ -222,7 +265,7 @@ export function MapView({
                 key={p.id}
                 positions={polyCoords}
                 pathOptions={{
-                  color,
+                  color: color as string,
                   fillColor: color,
                   fillOpacity: 0.2,
                   weight: 2,
