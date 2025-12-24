@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Polygon, Popup, GeoJSON } from 'react-leaflet';
 import { Plantation } from '@/lib/types';
 import { generatePolygon } from '@/lib/mock-data';
-import { DistrictData, getGeometryForMap } from '@/lib/geojson-utils';
+import { DistrictData, getGeometryForMap, calculateBounds } from '@/lib/geojson-utils';
 import { DistrictPopup } from './district-popup';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
@@ -90,6 +90,16 @@ export function MapView({
     setShowCocoa(selectedCommodities.includes('cocoa'));
     setShowCoffee(selectedCommodities.includes('coffee'));
   }, [selectedCommodities]);
+
+  // Fit bounds to selected district
+  useEffect(() => {
+    if (selectedDistrict && mapRef.current) {
+      const bounds = calculateBounds(selectedDistrict.geometry);
+      if (bounds) {
+        mapRef.current.fitBounds(bounds, { padding: [50, 50] });
+      }
+    }
+  }, [selectedDistrict]);
 
   const [rubberOpacity, setRubberOpacity] = useState(0.7);
   const [palmOpacity, setPalmOpacity] = useState(0.7);

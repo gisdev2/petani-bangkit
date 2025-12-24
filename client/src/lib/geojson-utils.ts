@@ -97,3 +97,40 @@ export function getGeometryForMap(geometry: any): any {
   }
   return geometry;
 }
+
+export function calculateBounds(geometry: any): [[number, number], [number, number]] | null {
+  const coords: [number, number][] = [];
+
+  const collectCoords = (coords_array: any[]) => {
+    coords_array.forEach((item: any) => {
+      if (Array.isArray(item)) {
+        if (typeof item[0] === 'number' && typeof item[1] === 'number') {
+          coords.push([item[1], item[0]]);
+        } else {
+          collectCoords(item);
+        }
+      }
+    });
+  };
+
+  if (geometry.type === 'GeometryCollection' && geometry.geometries) {
+    const polygon = geometry.geometries.find((g: any) => g.type === 'Polygon');
+    if (polygon && polygon.coordinates) {
+      collectCoords(polygon.coordinates);
+    }
+  } else if (geometry.type === 'Polygon' && geometry.coordinates) {
+    collectCoords(geometry.coordinates);
+  } else if (geometry.type === 'MultiPolygon' && geometry.coordinates) {
+    collectCoords(geometry.coordinates);
+  }
+
+  if (coords.length === 0) return null;
+
+  const lats = coords.map(c => c[0]);
+  const lngs = coords.map(c => c[1]);
+
+  return [
+    [Math.min(...lats), Math.min(...lngs)],
+    [Math.max(...lats), Math.max(...lngs)]
+  ];
+}
