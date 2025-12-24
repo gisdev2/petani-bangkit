@@ -249,6 +249,38 @@ export function MapView({
           {/* Selected District Polygon */}
           {selectedDistrict && (() => {
             const geom = selectedDistrict.geometry;
+            
+            // Handle MultiPolygon
+            if (geom && geom.type === 'MultiPolygon' && geom.coordinates) {
+              return geom.coordinates.map((polygonCoords: any, idx: number) => {
+                if (polygonCoords[0]) {
+                  const coords = polygonCoords[0].map((c: any) => [c[1], c[0]]);
+                  return (
+                    <Polygon
+                      key={`polygon-${idx}`}
+                      positions={coords}
+                      pathOptions={{
+                        color: '#8B5C2A',
+                        fillColor: '#D2B48C',
+                        fillOpacity: 0.3,
+                        weight: 2,
+                      }}
+                      eventHandlers={{
+                        click: () => setSelectedDistrictForPopup(selectedDistrict),
+                      }}
+                      data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
+                    >
+                      <Popup>
+                        <DistrictPopup district={selectedDistrict} onClose={() => {}} />
+                      </Popup>
+                    </Polygon>
+                  );
+                }
+                return null;
+              });
+            }
+            
+            // Handle GeometryCollection
             if (geom && geom.type === 'GeometryCollection' && geom.geometries) {
               const poly = geom.geometries.find((g: any) => g.type === 'Polygon');
               if (poly && poly.coordinates && poly.coordinates[0]) {
@@ -274,6 +306,31 @@ export function MapView({
                 );
               }
             }
+            
+            // Handle direct Polygon type
+            if (geom && geom.type === 'Polygon' && geom.coordinates && geom.coordinates[0]) {
+              const coords = geom.coordinates[0].map((c: any) => [c[1], c[0]]);
+              return (
+                <Polygon
+                  positions={coords}
+                  pathOptions={{
+                    color: '#8B5C2A',
+                    fillColor: '#D2B48C',
+                    fillOpacity: 0.3,
+                    weight: 2,
+                  }}
+                  eventHandlers={{
+                    click: () => setSelectedDistrictForPopup(selectedDistrict),
+                  }}
+                  data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
+                >
+                  <Popup>
+                    <DistrictPopup district={selectedDistrict} onClose={() => {}} />
+                  </Popup>
+                </Polygon>
+              );
+            }
+            
             return null;
           })()}
 
