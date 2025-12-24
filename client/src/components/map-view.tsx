@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { MapContainer, TileLayer, Polygon, Popup, GeoJSON } from 'react-leaflet';
+import { MapContainer, TileLayer, Polygon, Popup, GeoJSON, useMap } from 'react-leaflet';
 import { Plantation } from '@/lib/types';
 import { generatePolygon } from '@/lib/mock-data';
 import { DistrictData, getGeometryForMap, calculateBounds } from '@/lib/geojson-utils';
@@ -19,12 +19,20 @@ L.Icon.Default.mergeOptions({
 function getCoordinatesFromGeometry(geometry: any): [number, number][] {
   if (!geometry) return [];
   
-  if (geometry.type === 'Polygon' && geometry.coordinates && geometry.coordinates[0]) {
-    return geometry.coordinates[0].map((coord: [number, number]) => [coord[1], coord[0]]);
-  }
-  
-  if (geometry.type === 'MultiPolygon' && geometry.coordinates && geometry.coordinates[0]) {
-    return geometry.coordinates[0][0].map((coord: [number, number]) => [coord[1], coord[0]]);
+  try {
+    // Handle Polygon
+    if (geometry.type === 'Polygon' && geometry.coordinates && geometry.coordinates[0]) {
+      const ring = geometry.coordinates[0];
+      return ring.map((coord: any) => [coord[1], coord[0]]);
+    }
+    
+    // Handle MultiPolygon
+    if (geometry.type === 'MultiPolygon' && geometry.coordinates && geometry.coordinates[0] && geometry.coordinates[0][0]) {
+      const ring = geometry.coordinates[0][0];
+      return ring.map((coord: any) => [coord[1], coord[0]]);
+    }
+  } catch (e) {
+    console.error('Error extracting coordinates:', e);
   }
   
   return [];
@@ -47,6 +55,22 @@ const SEVERITY_COLORS = {
   low: '#eab308', // Yellow-500
   none: '#22c55e', // Green-500
 };
+
+// Component to handle map bounds
+function MapBoundsHandler({ selectedDistrict }: { selectedDistrict?: DistrictData }) {
+  const map = useMap();
+  
+  useEffect(() => {
+    if (selectedDistrict) {
+      const bounds = calculateBounds(selectedDistrict.geometry);
+      if (bounds) {
+        map.fitBounds(bounds, { padding: [50, 50] });
+      }
+    }
+  }, [selectedDistrict, map]);
+  
+  return null;
+}
 
 export function MapView({
   plantations,
@@ -90,16 +114,6 @@ export function MapView({
     setShowCocoa(selectedCommodities.includes('cocoa'));
     setShowCoffee(selectedCommodities.includes('coffee'));
   }, [selectedCommodities]);
-
-  // Fit bounds to selected district
-  useEffect(() => {
-    if (selectedDistrict && mapRef.current) {
-      const bounds = calculateBounds(selectedDistrict.geometry);
-      if (bounds) {
-        mapRef.current.fitBounds(bounds, { padding: [50, 50] });
-      }
-    }
-  }, [selectedDistrict]);
 
   const [rubberOpacity, setRubberOpacity] = useState(0.7);
   const [palmOpacity, setPalmOpacity] = useState(0.7);
@@ -168,10 +182,8 @@ export function MapView({
           zoom={zoom}
           style={{ height: '100%', width: '100%' }}
           scrollWheelZoom
-          ref={(mapInstance: any) => {
-            if (mapInstance) mapRef.current = mapInstance;
-          }}
         >
+          <MapBoundsHandler selectedDistrict={selectedDistrict} />
           <TileLayer
             attribution={basemapLayers[basemap].attribution}
             url={basemapLayers[basemap].url}
@@ -235,25 +247,35 @@ export function MapView({
           )}
 
           {/* Selected District Polygon */}
-          {selectedDistrict && (
-            <Polygon
-              positions={getCoordinatesFromGeometry(getGeometryForMap(selectedDistrict.geometry))}
-              pathOptions={{
-                color: '#8B5C2A',
-                fillColor: '#D2B48C',
-                fillOpacity: 0.3,
-                weight: 2,
-              }}
-              eventHandlers={{
-                click: () => setSelectedDistrictForPopup(selectedDistrict),
-              }}
-              data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
-            >
-              <Popup>
-                <DistrictPopup district={selectedDistrict} onClose={() => {}} />
-              </Popup>
-            </Polygon>
-          )}
+          {selectedDistrict && (() => {
+            const geom = selectedDistrict.geometry;
+            if (geom && geom.type === 'GeometryCollection' && geom.geometries) {
+              const poly = geom.geometries.find((g: any) => g.type === 'Polygon');
+              if (poly && poly.coordinates && poly.coordinates[0]) {
+                const coords = poly.coordinates[0].map((c: any) => [c[1], c[0]]);
+                return (
+                  <Polygon
+                    positions={coords}
+                    pathOptions={{
+                      color: '#8B5C2A',
+                      fillColor: '#D2B48C',
+                      fillOpacity: 0.3,
+                      weight: 2,
+                    }}
+                    eventHandlers={{
+                      click: () => setSelectedDistrictForPopup(selectedDistrict),
+                    }}
+                    data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
+                  >
+                    <Popup>
+                      <DistrictPopup district={selectedDistrict} onClose={() => {}} />
+                    </Popup>
+                  </Polygon>
+                );
+              }
+            }
+            return null;
+          })()}
 
           {/* Uploaded GeoJSON Polygon */}
           {uploadedGeojson && !selectedDistrict && (
