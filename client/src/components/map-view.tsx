@@ -259,25 +259,8 @@ export function MapView({
             />
           )}
 
-          {/* Selected District Polygon - Use GeoJSON Component */}
+          {/* District Boundary Layer (Red) - Always from GAUL data */}
           {selectedDistrict && (() => {
-            const matchedFeature = getMatchingFeatureFromUploadedGeojson(selectedDistrict.gaul2_name);
-            if (matchedFeature) {
-              return (
-                <GeoJSON
-                  key={`geojson-${selectedDistrict.gaul2_code}`}
-                  data={matchedFeature}
-                  style={() => ({
-                    color: '#EF4444',
-                    fillColor: '#FCA5A5',
-                    fillOpacity: 0.35,
-                    weight: 3,
-                  })}
-                  data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
-                />
-              );
-            }
-            // Fallback to GAUL boundary
             const gaul_feature = {
               type: 'Feature' as const,
               geometry: selectedDistrict.geometry,
@@ -285,17 +268,38 @@ export function MapView({
             };
             return (
               <GeoJSON
-                key={`geojson-gaul-${selectedDistrict.gaul2_code}`}
+                key={`boundary-${selectedDistrict.gaul2_code}`}
                 data={gaul_feature}
                 style={() => ({
-                  color: '#8B5C2A',
-                  fillColor: '#D2B48C',
-                  fillOpacity: 0.25,
+                  color: '#EF4444',
+                  fillColor: 'transparent',
+                  fillOpacity: 0,
                   weight: 3,
                 })}
-                data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
+                data-testid={`boundary-district-${selectedDistrict.gaul2_code}`}
               />
             );
+          })()}
+
+          {/* Flood Data Layer - From uploaded GeoJSON */}
+          {selectedDistrict && uploadedGeojson && (() => {
+            const matchedFeature = getMatchingFeatureFromUploadedGeojson(selectedDistrict.gaul2_name);
+            if (matchedFeature) {
+              return (
+                <GeoJSON
+                  key={`flood-${selectedDistrict.gaul2_code}`}
+                  data={matchedFeature}
+                  style={() => ({
+                    color: '#DC2626',
+                    fillColor: '#FCA5A5',
+                    fillOpacity: 0.4,
+                    weight: 2,
+                  })}
+                  data-testid={`flood-district-${selectedDistrict.gaul2_code}`}
+                />
+              );
+            }
+            return null;
           })()}
 
           {/* Uploaded GeoJSON Polygon */}
