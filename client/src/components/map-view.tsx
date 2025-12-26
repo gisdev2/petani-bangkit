@@ -182,62 +182,7 @@ export function MapView({
             url={basemapLayers[basemap].url}
           />
 
-          {/* Flood Hazard Layer */}
-          {showFloodHazard && (
-            <TileLayer
-              url={`http://localhost:8000/api/v1/gee/flood/tiles/flood_hazard/{z}/{x}/{y}?start_year=${dateRange[0]}&end_year=${dateRange[1]}`}
-              opacity={floodHazardOpacity}
-              attribution="Sentinel-1 GRD | Copernicus"
-            />
-          )}
 
-          {/* Permanent Water Layer */}
-          {showPermanentWater && (
-            <TileLayer
-              url={`http://localhost:8000/api/v1/gee/flood/tiles/permanent_water/{z}/{x}/{y}?start_year=${dateRange[0]}&end_year=${dateRange[1]}`}
-              opacity={permanentWaterOpacity}
-              attribution="Sentinel-1 GRD | Copernicus"
-            />
-          )}
-
-          {/* Flood (year) Layer */}
-          {showFlood && (
-            <TileLayer
-              url={`http://localhost:8000/api/v1/gee/flood/tiles/flood_${dateRange[1]}/{z}/{x}/{y}`}
-              opacity={floodOpacity}
-              attribution="Sentinel-1 GRD | Copernicus"
-            />
-          )}
-
-          {/* Commodity Layers */}
-          {showRubber && (
-            <TileLayer
-              url="http://localhost:8000/api/v1/gee/commodity/tiles/rubber/{z}/{x}/{y}"
-              opacity={rubberOpacity}
-              attribution="FDP Rubber"
-            />
-          )}
-          {showPalm && (
-            <TileLayer
-              url="http://localhost:8000/api/v1/gee/commodity/tiles/palm/{z}/{x}/{y}"
-              opacity={palmOpacity}
-              attribution="FDP Palm Oil"
-            />
-          )}
-          {showCocoa && (
-            <TileLayer
-              url="http://localhost:8000/api/v1/gee/commodity/tiles/cocoa/{z}/{x}/{y}"
-              opacity={cocoaOpacity}
-              attribution="FDP Cocoa"
-            />
-          )}
-          {showCoffee && (
-            <TileLayer
-              url="http://localhost:8000/api/v1/gee/commodity/tiles/coffee/{z}/{x}/{y}"
-              opacity={coffeeOpacity}
-              attribution="FDP Coffee"
-            />
-          )}
 
           {/* District Boundary Layer */}
           {selectedDistrict && showBoundary && (() => {
