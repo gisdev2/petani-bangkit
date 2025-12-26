@@ -57,17 +57,22 @@ const SEVERITY_COLORS = {
 };
 
 // Component to handle map bounds
-function MapBoundsHandler({ selectedDistrict }: { selectedDistrict?: DistrictData }) {
+function MapBoundsHandler({ selectedDistrict, uploadedGeojson }: { selectedDistrict?: DistrictData; uploadedGeojson?: any }) {
   const map = useMap();
   
   useEffect(() => {
     if (selectedDistrict) {
-      const bounds = calculateBounds(selectedDistrict.geometry);
+      // Try to use uploaded GeoJSON geometry if available
+      const matchedFeature = uploadedGeojson?.features?.find((f: any) => f.properties?.gaul2_name === selectedDistrict.gaul2_name);
+      const geomToUse = matchedFeature ? matchedFeature.geometry : selectedDistrict.geometry;
+      
+      const bounds = calculateBounds(geomToUse);
+      console.log('Calculated bounds:', bounds);
       if (bounds) {
         map.fitBounds(bounds, { padding: [50, 50] });
       }
     }
-  }, [selectedDistrict, map]);
+  }, [selectedDistrict, uploadedGeojson, map]);
   
   return null;
 }
@@ -191,7 +196,7 @@ export function MapView({
           style={{ height: '100%', width: '100%' }}
           scrollWheelZoom
         >
-          <MapBoundsHandler selectedDistrict={selectedDistrict} />
+          <MapBoundsHandler selectedDistrict={selectedDistrict} uploadedGeojson={uploadedGeojson} />
           <TileLayer
             attribution={basemapLayers[basemap].attribution}
             url={basemapLayers[basemap].url}
@@ -254,73 +259,43 @@ export function MapView({
             />
           )}
 
-          {/* Selected District Polygon - Prioritize Uploaded GeoJSON */}
+          {/* Selected District Polygon - Use GeoJSON Component */}
           {selectedDistrict && (() => {
-            // Try to find matching feature in uploaded GeoJSON first
             const matchedFeature = getMatchingFeatureFromUploadedGeojson(selectedDistrict.gaul2_name);
-            const geom = matchedFeature ? matchedFeature.geometry : selectedDistrict.geometry;
-            
-            // Handle MultiPolygon
-            if (geom && geom.type === 'MultiPolygon' && geom.coordinates) {
-              return geom.coordinates.map((polygonCoords: any, idx: number) => {
-                if (polygonCoords[0]) {
-                  const coords = polygonCoords[0].map((c: any) => [c[1], c[0]]);
-                  return (
-                    <Polygon
-                      key={`polygon-${idx}`}
-                      positions={coords}
-                      pathOptions={{
-                        color: matchedFeature ? '#EF4444' : '#8B5C2A',
-                        fillColor: matchedFeature ? '#FCA5A5' : '#D2B48C',
-                        fillOpacity: matchedFeature ? 0.35 : 0.25,
-                        weight: 3,
-                      }}
-                      data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
-                    />
-                  );
-                }
-                return null;
-              });
-            }
-            
-            // Handle GeometryCollection
-            if (geom && geom.type === 'GeometryCollection' && geom.geometries) {
-              const poly = geom.geometries.find((g: any) => g.type === 'Polygon');
-              if (poly && poly.coordinates && poly.coordinates[0]) {
-                const coords = poly.coordinates[0].map((c: any) => [c[1], c[0]]);
-                return (
-                  <Polygon
-                    positions={coords}
-                    pathOptions={{
-                      color: matchedFeature ? '#EF4444' : '#8B5C2A',
-                      fillColor: matchedFeature ? '#FCA5A5' : '#D2B48C',
-                      fillOpacity: matchedFeature ? 0.35 : 0.25,
-                      weight: 3,
-                    }}
-                    data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
-                  />
-                );
-              }
-            }
-            
-            // Handle direct Polygon type
-            if (geom && geom.type === 'Polygon' && geom.coordinates && geom.coordinates[0]) {
-              const coords = geom.coordinates[0].map((c: any) => [c[1], c[0]]);
+            if (matchedFeature) {
               return (
-                <Polygon
-                  positions={coords}
-                  pathOptions={{
-                    color: matchedFeature ? '#EF4444' : '#8B5C2A',
-                    fillColor: matchedFeature ? '#FCA5A5' : '#D2B48C',
-                    fillOpacity: matchedFeature ? 0.35 : 0.25,
+                <GeoJSON
+                  key={`geojson-${selectedDistrict.gaul2_code}`}
+                  data={matchedFeature}
+                  style={() => ({
+                    color: '#EF4444',
+                    fillColor: '#FCA5A5',
+                    fillOpacity: 0.35,
                     weight: 3,
-                  }}
+                  })}
                   data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
                 />
               );
             }
-            
-            return null;
+            // Fallback to GAUL boundary
+            const gaul_feature = {
+              type: 'Feature' as const,
+              geometry: selectedDistrict.geometry,
+              properties: selectedDistrict.properties
+            };
+            return (
+              <GeoJSON
+                key={`geojson-gaul-${selectedDistrict.gaul2_code}`}
+                data={gaul_feature}
+                style={() => ({
+                  color: '#8B5C2A',
+                  fillColor: '#D2B48C',
+                  fillOpacity: 0.25,
+                  weight: 3,
+                })}
+                data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
+              />
+            );
           })()}
 
           {/* Uploaded GeoJSON Polygon */}
