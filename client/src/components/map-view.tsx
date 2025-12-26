@@ -106,32 +106,12 @@ export function MapView({
     });
   };
 
-  // Layer toggles and opacity
-  const [showFloodHazard, setShowFloodHazard] = useState(true);
-  const [showPermanentWater, setShowPermanentWater] = useState(false);
-  const [showFlood, setShowFlood] = useState(false);
-  const [floodHazardOpacity, setFloodHazardOpacity] = useState(0.7);
-  const [permanentWaterOpacity, setPermanentWaterOpacity] = useState(0.7);
-  const [floodOpacity, setFloodOpacity] = useState(0.7);
-
-  // Commodity layers: default to selectedCommodities
-  const [showRubber, setShowRubber] = useState(selectedCommodities.includes('rubber'));
-  const [showPalm, setShowPalm] = useState(selectedCommodities.includes('palm'));
-  const [showCocoa, setShowCocoa] = useState(selectedCommodities.includes('cocoa'));
-  const [showCoffee, setShowCoffee] = useState(selectedCommodities.includes('coffee'));
-
-  // Sync commodity toggles with selectedCommodities from props
-  useEffect(() => {
-    setShowRubber(selectedCommodities.includes('rubber'));
-    setShowPalm(selectedCommodities.includes('palm'));
-    setShowCocoa(selectedCommodities.includes('cocoa'));
-    setShowCoffee(selectedCommodities.includes('coffee'));
-  }, [selectedCommodities]);
-
-  const [rubberOpacity, setRubberOpacity] = useState(0.7);
-  const [palmOpacity, setPalmOpacity] = useState(0.7);
-  const [cocoaOpacity, setCocoaOpacity] = useState(0.7);
-  const [coffeeOpacity, setCoffeeOpacity] = useState(0.7);
+  // Simplified layer toggles - only 5 main layers
+  const [showBoundary, setShowBoundary] = useState(true);
+  const [showFlood, setShowFlood] = useState(true);
+  const [showLandslide, setShowLandslide] = useState(false);
+  const [showCocoa, setShowCocoa] = useState(false);
+  const [showCoffee, setShowCoffee] = useState(false);
 
   // Helper for popup info
   const renderAnalyzePopup = () => {
@@ -259,45 +239,17 @@ export function MapView({
             />
           )}
 
-          {/* District Boundary Layer (Red) - Always from GAUL data */}
-          {selectedDistrict && (() => {
-            const gaul_feature = {
-              type: 'Feature' as const,
-              geometry: selectedDistrict.geometry,
-              properties: selectedDistrict.properties
-            };
-            return (
-              <GeoJSON
-                key={`boundary-${selectedDistrict.gaul2_code}`}
-                data={gaul_feature}
-                style={() => ({
-                  color: '#EF4444',
-                  fillColor: 'transparent',
-                  fillOpacity: 0,
-                  weight: 3,
-                })}
-                data-testid={`boundary-district-${selectedDistrict.gaul2_code}`}
-              />
-            );
+          {/* District Boundary Layer */}
+          {selectedDistrict && showBoundary && (() => {
+            const gaul_feature = { type: 'Feature' as const, geometry: selectedDistrict.geometry, properties: selectedDistrict.properties };
+            return <GeoJSON key={`boundary-${selectedDistrict.gaul2_code}`} data={gaul_feature} style={() => ({ color: '#EF4444', fillColor: 'transparent', fillOpacity: 0, weight: 3 })} />;
           })()}
 
-          {/* Flood Data Layer - From uploaded GeoJSON */}
-          {selectedDistrict && uploadedGeojson && (() => {
+          {/* Flood Data Layer */}
+          {selectedDistrict && showFlood && uploadedGeojson && (() => {
             const matchedFeature = getMatchingFeatureFromUploadedGeojson(selectedDistrict.gaul2_name);
             if (matchedFeature) {
-              return (
-                <GeoJSON
-                  key={`flood-${selectedDistrict.gaul2_code}`}
-                  data={matchedFeature}
-                  style={() => ({
-                    color: '#DC2626',
-                    fillColor: '#FCA5A5',
-                    fillOpacity: 0.4,
-                    weight: 2,
-                  })}
-                  data-testid={`flood-district-${selectedDistrict.gaul2_code}`}
-                />
-              );
+              return <GeoJSON key={`flood-${selectedDistrict.gaul2_code}`} data={matchedFeature} style={() => ({ color: '#DC2626', fillColor: '#FCA5A5', fillOpacity: 0.4, weight: 2 })} />;
             }
             return null;
           })()}
@@ -527,190 +479,54 @@ export function MapView({
               </div>
             </div>
 
-            {/* Flood & Commodity Layers */}
-            <div className="bg-white/95 rounded-xl shadow-lg border px-4 py-3 min-w-[230px] max-w-[280px]">
-              <div className="font-bold text-xs mb-2 text-primary flex items-center gap-2">
+            {/* Layer Controls - Simplified */}
+            <div className="bg-white/95 rounded-xl shadow-lg border px-4 py-3 min-w-[220px] max-w-[260px]">
+              <div className="font-bold text-xs mb-3 text-primary flex items-center gap-2">
                 <svg width="18" height="18" fill="none" viewBox="0 0 24 24">
-                  <path
-                    d="M3 17.25V21h3.75"
-                    stroke="#4F46E5"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M21 6.75V3h-3.75"
-                    stroke="#4F46E5"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M3 3l7.5 7.5M21 21l-7.5-7.5"
-                    stroke="#4F46E5"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
+                  <path d="M3 6h18M3 12h18M3 18h18" stroke="#4F46E5" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>
-                Flood & Commodity Layers
+                Layers
               </div>
 
-              <div className="flex flex-col gap-3">
-                {/* Flood Layers */}
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={showFloodHazard}
-                    onChange={(e) => setShowFloodHazard(e.target.checked)}
-                  />
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <input type="checkbox" checked={showBoundary} onChange={(e) => setShowBoundary(e.target.checked)} />
                   <span className="flex items-center gap-1">
-                    <span className="w-3 h-3 rounded bg-pink-300 inline-block border" />
-                    Flood Hazard Index
+                    <span className="w-3 h-3 rounded bg-red-500 inline-block border" />
+                    Boundary
                   </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={floodHazardOpacity}
-                    onChange={(e) => setFloodHazardOpacity(Number(e.target.value))}
-                    className="ml-auto"
-                    style={{ width: 60 }}
-                  />
                 </label>
 
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={showPermanentWater}
-                    onChange={(e) => setShowPermanentWater(e.target.checked)}
-                  />
+                <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <input type="checkbox" checked={showFlood} onChange={(e) => setShowFlood(e.target.checked)} />
                   <span className="flex items-center gap-1">
-                    <span className="w-3 h-3 rounded bg-blue-500 inline-block border" />
-                    Permanent Water
+                    <span className="w-3 h-3 rounded bg-pink-400 inline-block border" />
+                    Flood
                   </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={permanentWaterOpacity}
-                    onChange={(e) => setPermanentWaterOpacity(Number(e.target.value))}
-                    className="ml-auto"
-                    style={{ width: 60 }}
-                  />
                 </label>
 
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={showFlood}
-                    onChange={(e) => setShowFlood(e.target.checked)}
-                  />
+                <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <input type="checkbox" checked={showLandslide} onChange={(e) => setShowLandslide(e.target.checked)} />
                   <span className="flex items-center gap-1">
-                    <span className="w-3 h-3 rounded bg-cyan-400 inline-block border" />
-                    Flood (2023)
+                    <span className="w-3 h-3 rounded bg-orange-400 inline-block border" />
+                    Landslide
                   </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={floodOpacity}
-                    onChange={(e) => setFloodOpacity(Number(e.target.value))}
-                    className="ml-auto"
-                    style={{ width: 60 }}
-                  />
                 </label>
 
-                {/* Commodity Layers */}
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={showRubber}
-                    onChange={(e) => setShowRubber(e.target.checked)}
-                  />
-                  <span className="flex items-center gap-1">
-                    <span className="w-3 h-3 rounded bg-[#8B4513] inline-block border" />
-                    Rubber
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={rubberOpacity}
-                    onChange={(e) => setRubberOpacity(Number(e.target.value))}
-                    className="ml-auto"
-                    style={{ width: 60 }}
-                  />
-                </label>
-
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={showPalm}
-                    onChange={(e) => setShowPalm(e.target.checked)}
-                  />
-                  <span className="flex items-center gap-1">
-                    <span className="w-3 h-3 rounded bg-[#228B22] inline-block border" />
-                    Palm Oil
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={palmOpacity}
-                    onChange={(e) => setPalmOpacity(Number(e.target.value))}
-                    className="ml-auto"
-                    style={{ width: 60 }}
-                  />
-                </label>
-
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={showCocoa}
-                    onChange={(e) => setShowCocoa(e.target.checked)}
-                  />
+                <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <input type="checkbox" checked={showCocoa} onChange={(e) => setShowCocoa(e.target.checked)} />
                   <span className="flex items-center gap-1">
                     <span className="w-3 h-3 rounded bg-[#654321] inline-block border" />
                     Cocoa
                   </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={cocoaOpacity}
-                    onChange={(e) => setCocoaOpacity(Number(e.target.value))}
-                    className="ml-auto"
-                    style={{ width: 60 }}
-                  />
                 </label>
 
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={showCoffee}
-                    onChange={(e) => setShowCoffee(e.target.checked)}
-                  />
+                <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                  <input type="checkbox" checked={showCoffee} onChange={(e) => setShowCoffee(e.target.checked)} />
                   <span className="flex items-center gap-1">
                     <span className="w-3 h-3 rounded bg-[#6F4E37] inline-block border" />
                     Coffee
                   </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={coffeeOpacity}
-                    onChange={(e) => setCoffeeOpacity(Number(e.target.value))}
-                    className="ml-auto"
-                    style={{ width: 60 }}
-                  />
                 </label>
               </div>
             </div>
