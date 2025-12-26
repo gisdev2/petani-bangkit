@@ -93,6 +93,14 @@ export function MapView({
   // District popup state
   const [selectedDistrictForPopup, setSelectedDistrictForPopup] = useState<DistrictData | null>(null);
 
+  // Helper function to find matching feature from uploadedGeojson
+  const getMatchingFeatureFromUploadedGeojson = (gaul2Name: string) => {
+    if (!uploadedGeojson || !uploadedGeojson.features) return null;
+    return uploadedGeojson.features.find((feature: any) => {
+      return feature.properties && feature.properties.gaul2_name === gaul2Name;
+    });
+  };
+
   // Layer toggles and opacity
   const [showFloodHazard, setShowFloodHazard] = useState(true);
   const [showPermanentWater, setShowPermanentWater] = useState(false);
@@ -246,9 +254,11 @@ export function MapView({
             />
           )}
 
-          {/* Selected District Polygon */}
+          {/* Selected District Polygon - Prioritize Uploaded GeoJSON */}
           {selectedDistrict && (() => {
-            const geom = selectedDistrict.geometry;
+            // Try to find matching feature in uploaded GeoJSON first
+            const matchedFeature = getMatchingFeatureFromUploadedGeojson(selectedDistrict.gaul2_name);
+            const geom = matchedFeature ? matchedFeature.geometry : selectedDistrict.geometry;
             
             // Handle MultiPolygon
             if (geom && geom.type === 'MultiPolygon' && geom.coordinates) {
@@ -260,9 +270,9 @@ export function MapView({
                       key={`polygon-${idx}`}
                       positions={coords}
                       pathOptions={{
-                        color: '#8B5C2A',
-                        fillColor: '#D2B48C',
-                        fillOpacity: 0.25,
+                        color: matchedFeature ? '#EF4444' : '#8B5C2A',
+                        fillColor: matchedFeature ? '#FCA5A5' : '#D2B48C',
+                        fillOpacity: matchedFeature ? 0.35 : 0.25,
                         weight: 3,
                       }}
                       data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
@@ -282,9 +292,9 @@ export function MapView({
                   <Polygon
                     positions={coords}
                     pathOptions={{
-                      color: '#8B5C2A',
-                      fillColor: '#D2B48C',
-                      fillOpacity: 0.25,
+                      color: matchedFeature ? '#EF4444' : '#8B5C2A',
+                      fillColor: matchedFeature ? '#FCA5A5' : '#D2B48C',
+                      fillOpacity: matchedFeature ? 0.35 : 0.25,
                       weight: 3,
                     }}
                     data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
@@ -300,9 +310,9 @@ export function MapView({
                 <Polygon
                   positions={coords}
                   pathOptions={{
-                    color: '#8B5C2A',
-                    fillColor: '#D2B48C',
-                    fillOpacity: 0.25,
+                    color: matchedFeature ? '#EF4444' : '#8B5C2A',
+                    fillColor: matchedFeature ? '#FCA5A5' : '#D2B48C',
+                    fillOpacity: matchedFeature ? 0.35 : 0.25,
                     weight: 3,
                   }}
                   data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}

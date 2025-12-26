@@ -22,6 +22,7 @@ const videos = [
 export default function Home() {
   const [showReferences, setShowReferences] = useState(false);
   const [geojsonData, setGeojsonData] = useState<any>(null);
+  const [uploadedGeojson, setUploadedGeojson] = useState<any>(null);
   const [selectedDistrict, setSelectedDistrict] = useState<DistrictData | null>(null);
   const [loadingAnalyze, setLoadingAnalyze] = useState(false);
 
@@ -43,6 +44,7 @@ export default function Home() {
   const handleDistrictSelect = async (payload: any) => {
     // payload: { district, geojson }
     setSelectedDistrict(payload.district);
+    setUploadedGeojson(payload.geojson);
     setLoadingAnalyze(true);
 
     try {
@@ -318,6 +320,7 @@ export default function Home() {
               <MapView
                 plantations={MOCK_PLANTATIONS}
                 selectedDistrict={selectedDistrict || undefined}
+                uploadedGeojson={uploadedGeojson}
               />
             </div>
             {selectedDistrict && (
