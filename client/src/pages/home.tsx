@@ -1,29 +1,30 @@
 import { Layout } from "@/components/layout";
 import { MapView } from "@/components/map-view";
-import { ImpactSummary } from "@/components/impact-summary";
 import { CostEstimator } from "@/components/cost-estimator";
 import { DonationTracker } from "@/components/donation-tracker";
 import { DistrictDetailPanel } from "@/components/district-detail-panel";
 import { MOCK_PLANTATIONS } from "@/lib/mock-data";
 import { Button } from "@/components/ui/button";
-import { RefreshCw, PlayCircle } from "lucide-react";
 import { UploadForm } from "@/components/upload-form";
-import videoThumbnail from "@assets/generated_images/field_activity_humanitarian_aid_distribution_in_aceh_indonesia.png";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import React, { useState, useEffect } from "react";
 import { DistrictData } from "@/lib/geojson-utils";
+import { DistrictStats } from "@/lib/types";
+import { fetchDistrictStats } from "@/lib/gee-api";
 
-const videos = [
-  { title: "Drone Survey: Aceh Tengah", duration: "2:15", date: "Dec 10, 2025" },
-  { title: "Aid Distribution: Bener Meriah", duration: "3:40", date: "Dec 08, 2025" },
-  { title: "Community Meeting: Gayo Lues", duration: "1:55", date: "Dec 05, 2025" },
-];
 
 export default function Home() {
   const [showReferences, setShowReferences] = useState(false);
   const [geojsonData, setGeojsonData] = useState<any>(null);
+  const [uploadedGeojson, setUploadedGeojson] = useState<any>(null);
   const [selectedDistrict, setSelectedDistrict] = useState<DistrictData | null>(null);
+  const [districtStats, setDistrictStats] = useState<DistrictStats | null>(null);
+  const [floodGeojson, setFloodGeojson] = useState<any>(null);
+  const [landslideGeojson, setLandslideGeojson] = useState<any>(null);
+  const [cocoaGeojson, setCocoaGeojson] = useState<any>(null);
+  const [coffeeGeojson, setCoffeeGeojson] = useState<any>(null);
   const [loadingAnalyze, setLoadingAnalyze] = useState(false);
+  const [showPanel, setShowPanel] = useState(false);
 
   // Load geojson on mount
   useEffect(() => {
@@ -40,16 +41,26 @@ export default function Home() {
   }, []);
 
   // Handler untuk UploadForm - now handles district selection
-  const handleDistrictSelect = async (payload: any) => {
-    // payload: { district, geojson }
+  const handleDistrictSelect = async (
+    payload: { district: DistrictData; geojson: any }
+  ) => {
     setSelectedDistrict(payload.district);
+    setUploadedGeojson(payload.geojson);
+    setDistrictStats(null);
+    setFloodGeojson(null);
+    setLandslideGeojson(null);
+    setCocoaGeojson(null);
+    setCoffeeGeojson(null);
     setLoadingAnalyze(true);
 
     try {
-      // Simulate analysis
-      await new Promise(resolve => setTimeout(resolve, 500));
+      // Fetch district stats from GEE API
+      const stats = await fetchDistrictStats(payload.district.gaul1_name, payload.district.gaul2_name);
+      setDistrictStats(stats);
+      setShowPanel(true);
     } catch (e) {
       console.error("Failed to analyze district data:", e);
+      alert(`Failed to compute district statistics: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setLoadingAnalyze(false);
     }
@@ -77,14 +88,6 @@ export default function Home() {
               onClick={() => setShowReferences(true)}
             >
               References
-            </Button>
-            <Button
-              size="lg"
-              variant="outline"
-              className="h-10 px-4 font-medium text-sm gap-2 shadow-sm bg-background hover:bg-muted/50 text-foreground border w-full md:w-auto"
-            >
-              <RefreshCw className="size-4" />
-              Refresh Data
             </Button>
           </div>
 
@@ -313,28 +316,43 @@ export default function Home() {
               </span>
             </div>
           </div>
-          <div className="h-[70vh] w-full flex">
+          <div className="h-[70vh] w-full flex relative">
             <div className="flex-1 overflow-hidden">
               <MapView
                 plantations={MOCK_PLANTATIONS}
                 selectedDistrict={selectedDistrict || undefined}
+                uploadedGeojson={uploadedGeojson}
+                floodGeojson={floodGeojson}
+                landslideGeojson={landslideGeojson}
+                cocoaGeojson={cocoaGeojson}
+                coffeeGeojson={coffeeGeojson}
               />
             </div>
-            {selectedDistrict && (
+            {selectedDistrict && showPanel && (
               <div className="w-96 max-h-[70vh] bg-background border-l flex flex-col">
                 <DistrictDetailPanel
                   district={selectedDistrict}
-                  onClose={() => setSelectedDistrict(null)}
+                  stats={districtStats}
+                  loading={loadingAnalyze}
+                  onToggle={() => setShowPanel(!showPanel)}
                 />
               </div>
+            )}
+            {selectedDistrict && !showPanel && (
+              <button
+                onClick={() => setShowPanel(true)}
+                className="absolute bottom-4 right-4 z-[1000] inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg font-medium text-sm transition-all"
+              >
+                <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
+                Show Panel
+              </button>
             )}
           </div>
         </section>
 
-        {/* Summary */}
-        <section>
-          <ImpactSummary plantations={MOCK_PLANTATIONS} />
-        </section>
+
 
         {/* Recovery & Donation */}
         <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -345,55 +363,7 @@ export default function Home() {
           <div className="lg:col-span-1 space-y-6">
             <DonationTracker />
 
-            {/* Field Activity Documentation */}
-            <Card className="border shadow-sm">
-              <CardHeader className="pb-3 bg-muted/20">
-                <CardTitle className="text-base font-semibold flex items-center gap-2">
-                  <PlayCircle className="size-4 text-primary" />
-                  Field Activity Logs
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="divide-y">
-                  {videos.map((video, idx) => (
-                    <div
-                      key={idx}
-                      className="flex gap-3 p-3 hover:bg-muted/50 transition-colors cursor-pointer group"
-                    >
-                      <div className="w-24 h-16 rounded overflow-hidden bg-muted flex-shrink-0 relative">
-                        <img
-                          src={videoThumbnail}
-                          alt="Thumbnail"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/20 group-hover:bg-black/10 transition-colors">
-                          <PlayCircle className="size-6 text-white opacity-90 shadow-sm" />
-                        </div>
-                      </div>
-                      <div className="flex flex-col justify-center">
-                        <h4 className="text-sm font-medium leading-tight group-hover:text-primary transition-colors">
-                          {video.title}
-                        </h4>
-                        <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
-                          <span>{video.date}</span>
-                          <span>•</span>
-                          <span>{video.duration}</span>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="p-3 border-t text-center">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full h-8 text-xs text-muted-foreground hover:text-foreground"
-                  >
-                    View All 12 Documentations
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+
           </div>
         </section>
       </div>

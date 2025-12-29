@@ -1,10 +1,13 @@
-import { X, MapPin, TrendingUp, AlertTriangle } from 'lucide-react';
-import { DistrictData, getDistrictArea } from '@/lib/geojson-utils';
+import { X, MapPin, TrendingUp, AlertTriangle, Loader2, Sprout } from 'lucide-react';
+import { DistrictData } from '@/lib/geojson-utils';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { DistrictStats } from '@/lib/types';
 
 interface DistrictDetailPanelProps {
   district: DistrictData;
-  onClose: () => void;
+  stats?: DistrictStats | null;
+  loading?: boolean;
+  onToggle: () => void;
 }
 
 interface StatItem {
@@ -16,10 +19,17 @@ interface StatItem {
   color: string;
 }
 
-export function DistrictDetailPanel({ district, onClose }: DistrictDetailPanelProps) {
-  const areaHa = getDistrictArea(district.geometry) / 10000; // Convert to hectares
+export function DistrictDetailPanel({ district, stats, loading, onToggle }: DistrictDetailPanelProps) {
+  const areaHa = stats?.districtAreaHa ?? 0;
+  const floodHa = stats?.floodAreaHa ?? 0;
+  const landslideHa = stats?.landslideAreaHa ?? 0;
+  const cocoaHa = stats?.cocoaAreaHa ?? 0;
+  const cocoaFloodHa = stats?.cocoaFloodAreaHa ?? 0;
+  const coffeeFloodHa = stats?.coffeeFloodAreaHa ?? 0;
+  const cocoaLandslideHa = stats?.cocoaLandslideAreaHa ?? 0;
+  const coffeeLandslideHa = stats?.coffeeLandslideAreaHa ?? 0;
 
-  const stats: StatItem[] = [
+  const stats_items: StatItem[] = [
     {
       label: 'District Area',
       value: Math.round(areaHa * 100) / 100,
@@ -30,7 +40,7 @@ export function DistrictDetailPanel({ district, onClose }: DistrictDetailPanelPr
     },
     {
       label: 'Flood Impact Area',
-      value: (areaHa * 0.13),
+      value: Math.round(floodHa * 100) / 100,
       unit: 'Ha',
       description: 'Estimated area affected by flood events detected using Sentinel-1 SAR imagery analysis',
       icon: <TrendingUp className="size-5" />,
@@ -38,20 +48,66 @@ export function DistrictDetailPanel({ district, onClose }: DistrictDetailPanelPr
     },
     {
       label: 'Landslide Risk Area',
-      value: (areaHa * 0.073),
+      value: Math.round(landslideHa * 100) / 100,
       unit: 'Ha',
       description: 'Areas identified with significant landslide vulnerability based on topographic and rainfall analysis',
       icon: <AlertTriangle className="size-5" />,
       color: 'from-orange-500/10 to-orange-600/5',
     },
+    {
+      label: 'Cocoa Plantation Area',
+      value: Math.round(cocoaHa * 100) / 100,
+      unit: 'Ha',
+      description: 'Total cocoa plantation area detected from satellite imagery analysis',
+      icon: <Sprout className="size-5" />,
+      color: 'from-amber-700/10 to-amber-800/5',
+    },
   ];
 
-  const commodityImpacts = [
-    { crop: 'Palm Oil', flood: '27.3%', landslide: '8.1%' },
-    { crop: 'Cocoa', flood: '38.6%', landslide: '15.4%' },
-    { crop: 'Rubber', flood: '14.5%', landslide: '22.8%' },
-    { crop: 'Coffee', flood: '22.4%', landslide: '18.2%' },
+  const impact_items = [
+    {
+      label: 'Flooded Cocoa Area',
+      value: Math.round(cocoaFloodHa * 100) / 100,
+      unit: 'Ha',
+      description: 'Area of cocoa plantations directly affected by flood waters',
+      icon: <Sprout className="size-5 text-red-500" />,
+      bgColor: 'bg-red-50',
+      borderColor: 'border-red-200',
+      textColor: 'text-red-700',
+    },
+    {
+      label: 'Flooded Coffee Area',
+      value: Math.round(coffeeFloodHa * 100) / 100,
+      unit: 'Ha',
+      description: 'Area of coffee plantations directly affected by flood waters',
+      icon: <Sprout className="size-5 text-red-500" />,
+      bgColor: 'bg-red-50',
+      borderColor: 'border-red-200',
+      textColor: 'text-red-700',
+    },
+    {
+      label: 'Landslide Cocoa Area',
+      value: Math.round(cocoaLandslideHa * 100) / 100,
+      unit: 'Ha',
+      description: 'Area of cocoa plantations in high landslide risk zones',
+      icon: <AlertTriangle className="size-5 text-orange-600" />,
+      bgColor: 'bg-orange-50',
+      borderColor: 'border-orange-200',
+      textColor: 'text-orange-700',
+    },
+    {
+      label: 'Landslide Coffee Area',
+      value: Math.round(coffeeLandslideHa * 100) / 100,
+      unit: 'Ha',
+      description: 'Area of coffee plantations in high landslide risk zones',
+      icon: <AlertTriangle className="size-5 text-orange-600" />,
+      bgColor: 'bg-orange-50',
+      borderColor: 'border-orange-200',
+      textColor: 'text-orange-700',
+    },
   ];
+
+
 
   return (
     <div className="h-full flex flex-col bg-gradient-to-b from-background to-muted/30 border-l">
@@ -70,11 +126,14 @@ export function DistrictDetailPanel({ district, onClose }: DistrictDetailPanelPr
           </p>
         </div>
         <button
-          onClick={onClose}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground transition-all flex-shrink-0"
-          aria-label="Close panel"
+          onClick={onToggle}
+          className="inline-flex h-10 items-center gap-2 justify-center rounded-lg bg-muted hover:bg-muted/80 text-muted-foreground hover:text-foreground transition-all flex-shrink-0 px-3 font-medium text-sm"
+          aria-label="Hide panel"
         >
-          <X className="size-5" />
+          <svg className="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+          Hide
         </button>
       </div>
 
@@ -86,69 +145,81 @@ export function DistrictDetailPanel({ district, onClose }: DistrictDetailPanelPr
             <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Key Metrics
             </h3>
-            <div className="grid gap-3">
-              {stats.map((stat, idx) => (
-                <div
-                  key={idx}
-                  className={`bg-gradient-to-br ${stat.color} rounded-lg p-4 border border-border/50 hover:border-border transition-all`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <div className="text-muted-foreground">{stat.icon}</div>
-                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                          {stat.label}
+            {loading ? (
+              <div className="flex flex-col items-center justify-center py-8 gap-2">
+                <Loader2 className="size-8 animate-spin text-muted-foreground" />
+                <p className="text-sm text-muted-foreground">Computing area statistics...</p>
+              </div>
+            ) : (
+              <div className="grid gap-3">
+                {stats_items.map((stat, idx) => (
+                  <div
+                    key={idx}
+                    className={`bg-gradient-to-br ${stat.color} rounded-lg p-4 border border-border/50 hover:border-border transition-all`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <div className="text-muted-foreground">{stat.icon}</div>
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                            {stat.label}
+                          </p>
+                        </div>
+                        <div className="flex items-baseline gap-1 mb-2">
+                          <span className="text-2xl font-bold text-foreground">
+                            {stat.value.toLocaleString('en-US', { maximumFractionDigits: 1 })}
+                          </span>
+                          <span className="text-sm font-medium text-muted-foreground">{stat.unit}</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          {stat.description}
                         </p>
                       </div>
-                      <div className="flex items-baseline gap-1 mb-2">
-                        <span className="text-2xl font-bold text-foreground">
-                          {stat.value.toLocaleString('en-US', { maximumFractionDigits: 1 })}
-                        </span>
-                        <span className="text-sm font-medium text-muted-foreground">{stat.unit}</span>
-                      </div>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        {stat.description}
-                      </p>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Commodity Impact */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Commodity Impact Breakdown
-            </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Percentage of each commodity type affected by flood and landslide hazards
-            </p>
-            <div className="space-y-2">
-              {commodityImpacts.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="rounded-lg border bg-card/50 p-3 hover:bg-card/80 transition-all"
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-semibold text-sm text-foreground">
-                      {item.crop}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="flex items-center justify-between bg-red-500/10 rounded p-2">
-                      <span className="text-muted-foreground">Flood Impact</span>
-                      <span className="font-bold text-red-600">{item.flood}</span>
+          {/* Impact Statistics */}
+          {!loading && (
+            <div className="space-y-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Impact Analysis
+              </h3>
+              <div className="grid grid-cols-1 gap-3">
+                {impact_items.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className={`${item.bgColor} rounded-lg p-4 border ${item.borderColor} transition-all`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <div className={item.textColor}>{item.icon}</div>
+                          <p className={`text-xs font-bold uppercase tracking-wide ${item.textColor}`}>
+                            {item.label}
+                          </p>
+                        </div>
+                        <div className="flex items-baseline gap-1 mb-2">
+                          <span className={`text-2xl font-bold ${item.textColor}`}>
+                            {item.value.toLocaleString('en-US', { maximumFractionDigits: 1 })}
+                          </span>
+                          <span className={`text-sm font-medium ${item.textColor} opacity-80`}>{item.unit}</span>
+                        </div>
+                        <p className={`text-xs ${item.textColor} opacity-80 leading-relaxed`}>
+                          {item.description}
+                        </p>
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between bg-orange-500/10 rounded p-2">
-                      <span className="text-muted-foreground">Landslide Risk</span>
-                      <span className="font-bold text-orange-600">{item.landslide}</span>
-                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
+
+
 
           {/* Data Information */}
           <div className="space-y-3 border-t pt-6">

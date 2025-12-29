@@ -33,3 +33,14 @@ export interface PhaseCost {
   phase3: number; // Economic Recovery (Month 7-12)
   total: number;
 }
+
+export interface DistrictStats {
+  districtAreaHa: number;
+  floodAreaHa: number;
+  landslideAreaHa: number;
+  cocoaAreaHa: number;
+  cocoaFloodAreaHa: number;
+  coffeeFloodAreaHa: number;
+  cocoaLandslideAreaHa: number;
+  coffeeLandslideAreaHa: number;
+}

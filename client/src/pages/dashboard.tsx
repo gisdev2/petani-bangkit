@@ -1,6 +1,5 @@
 import { Layout } from "@/components/layout";
 import { MapView } from "@/components/map-view";
-import { ImpactSummary } from "@/components/impact-summary";
 import { CostEstimator } from "@/components/cost-estimator";
 import { MOCK_PLANTATIONS } from "@/lib/mock-data";
 import { Button } from "@/components/ui/button";
@@ -102,8 +101,7 @@ export default function Dashboard() {
           <MapView plantations={MOCK_PLANTATIONS} />
         </div>
 
-        {/* Summary Stats */}
-        <ImpactSummary plantations={MOCK_PLANTATIONS} />
+
 
         {/* Cost Estimation */}
         <div className="space-y-2 pt-4">

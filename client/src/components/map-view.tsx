@@ -4,6 +4,7 @@ import { Plantation } from '@/lib/types';
 import { generatePolygon } from '@/lib/mock-data';
 import { DistrictData, getGeometryForMap, calculateBounds } from '@/lib/geojson-utils';
 import { DistrictPopup } from './district-popup';
+import { getTileUrl } from '@/lib/gee-api';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
@@ -47,6 +48,10 @@ interface MapViewProps {
   dateRange?: [number, number];
   selectedCommodities?: string[];
   selectedDistrict?: DistrictData;
+  floodGeojson?: any;
+  landslideGeojson?: any;
+  cocoaGeojson?: any;
+  coffeeGeojson?: any;
 }
 
 const SEVERITY_COLORS = {
@@ -56,18 +61,59 @@ const SEVERITY_COLORS = {
   none: '#22c55e', // Green-500
 };
 
+// Static styles to prevent re-renders
+const FLOOD_STYLE = {
+  color: '#DC2626',
+  fillColor: '#3B82F6',
+  fillOpacity: 0.5,
+  weight: 1.5
+};
+
+const LANDSLIDE_STYLE = {
+  color: '#D97706',
+  fillColor: '#F97316',
+  fillOpacity: 0.5,
+  weight: 1.5
+};
+
+const COCOA_STYLE = {
+  color: '#78350F',
+  fillColor: '#92400E',
+  fillOpacity: 0.4,
+  weight: 1.5
+};
+
+const COFFEE_STYLE = {
+  color: '#6F4E37',
+  fillColor: '#8B4513',
+  fillOpacity: 0.4,
+  weight: 1.5
+};
+
+const BOUNDARY_STYLE = {
+  color: '#EF4444',
+  fillColor: 'transparent',
+  fillOpacity: 0,
+  weight: 3
+};
+
 // Component to handle map bounds
-function MapBoundsHandler({ selectedDistrict }: { selectedDistrict?: DistrictData }) {
+function MapBoundsHandler({ selectedDistrict, uploadedGeojson }: { selectedDistrict?: DistrictData; uploadedGeojson?: any }) {
   const map = useMap();
   
   useEffect(() => {
     if (selectedDistrict) {
-      const bounds = calculateBounds(selectedDistrict.geometry);
+      // Try to use uploaded GeoJSON geometry if available
+      const matchedFeature = uploadedGeojson?.features?.find((f: any) => f.properties?.gaul2_name === selectedDistrict.gaul2_name);
+      const geomToUse = matchedFeature ? matchedFeature.geometry : selectedDistrict.geometry;
+      
+      const bounds = calculateBounds(geomToUse);
+      console.log('Calculated bounds:', bounds);
       if (bounds) {
         map.fitBounds(bounds, { padding: [50, 50] });
       }
     }
-  }, [selectedDistrict, map]);
+  }, [selectedDistrict, uploadedGeojson, map]);
   
   return null;
 }
@@ -81,44 +127,45 @@ export function MapView({
   dateRange = [2021, 2025],
   selectedCommodities = [],
   selectedDistrict,
+  floodGeojson,
+  landslideGeojson,
+  cocoaGeojson,
+  coffeeGeojson,
 }: MapViewProps) {
   // Basemap state: 'osm' | 'satellite' | 'dark'
   const [basemap, setBasemap] = useState<'osm' | 'satellite' | 'dark'>('osm');
   // Ref for map instance
   const mapRef = useRef<L.Map | null>(null);
 
-  // Modal state for References
-  const [showReferences, setShowReferences] = useState(false);
-
   // District popup state
   const [selectedDistrictForPopup, setSelectedDistrictForPopup] = useState<DistrictData | null>(null);
 
-  // Layer toggles and opacity
-  const [showFloodHazard, setShowFloodHazard] = useState(true);
-  const [showPermanentWater, setShowPermanentWater] = useState(false);
+  // Helper function to find matching feature from uploadedGeojson
+  const getMatchingFeatureFromUploadedGeojson = (gaul2Name: string) => {
+    if (!uploadedGeojson || !uploadedGeojson.features) return null;
+    return uploadedGeojson.features.find((feature: any) => {
+      return feature.properties && feature.properties.gaul2_name === gaul2Name;
+    });
+  };
+
+  // Simplified layer toggles - only 5 main layers
+  const [showBoundary, setShowBoundary] = useState(true);
   const [showFlood, setShowFlood] = useState(false);
-  const [floodHazardOpacity, setFloodHazardOpacity] = useState(0.7);
-  const [permanentWaterOpacity, setPermanentWaterOpacity] = useState(0.7);
-  const [floodOpacity, setFloodOpacity] = useState(0.7);
+  const [showLandslide, setShowLandslide] = useState(false);
+  const [showCocoa, setShowCocoa] = useState(false);
+  const [showCoffee, setShowCoffee] = useState(false);
 
-  // Commodity layers: default to selectedCommodities
-  const [showRubber, setShowRubber] = useState(selectedCommodities.includes('rubber'));
-  const [showPalm, setShowPalm] = useState(selectedCommodities.includes('palm'));
-  const [showCocoa, setShowCocoa] = useState(selectedCommodities.includes('cocoa'));
-  const [showCoffee, setShowCoffee] = useState(selectedCommodities.includes('coffee'));
-
-  // Sync commodity toggles with selectedCommodities from props
+  // Auto-enable layers when district is selected - DISABLED as per request
+  /*
   useEffect(() => {
-    setShowRubber(selectedCommodities.includes('rubber'));
-    setShowPalm(selectedCommodities.includes('palm'));
-    setShowCocoa(selectedCommodities.includes('cocoa'));
-    setShowCoffee(selectedCommodities.includes('coffee'));
-  }, [selectedCommodities]);
-
-  const [rubberOpacity, setRubberOpacity] = useState(0.7);
-  const [palmOpacity, setPalmOpacity] = useState(0.7);
-  const [cocoaOpacity, setCocoaOpacity] = useState(0.7);
-  const [coffeeOpacity, setCoffeeOpacity] = useState(0.7);
+    if (selectedDistrict) {
+      setShowFlood(true);
+      setShowLandslide(true);
+      setShowCocoa(true);
+      setShowCoffee(true);
+    }
+  }, [selectedDistrict]);
+  */
 
   // Helper for popup info
   const renderAnalyzePopup = () => {
@@ -182,136 +229,57 @@ export function MapView({
           zoom={zoom}
           style={{ height: '100%', width: '100%' }}
           scrollWheelZoom
+          preferCanvas={true}
         >
-          <MapBoundsHandler selectedDistrict={selectedDistrict} />
+          <MapBoundsHandler selectedDistrict={selectedDistrict} uploadedGeojson={uploadedGeojson} />
           <TileLayer
             attribution={basemapLayers[basemap].attribution}
             url={basemapLayers[basemap].url}
           />
 
-          {/* Flood Hazard Layer */}
-          {showFloodHazard && (
-            <TileLayer
-              url={`http://localhost:8000/api/v1/gee/flood/tiles/flood_hazard/{z}/{x}/{y}?start_year=${dateRange[0]}&end_year=${dateRange[1]}`}
-              opacity={floodHazardOpacity}
-              attribution="Sentinel-1 GRD | Copernicus"
-            />
-          )}
 
-          {/* Permanent Water Layer */}
-          {showPermanentWater && (
-            <TileLayer
-              url={`http://localhost:8000/api/v1/gee/flood/tiles/permanent_water/{z}/{x}/{y}?start_year=${dateRange[0]}&end_year=${dateRange[1]}`}
-              opacity={permanentWaterOpacity}
-              attribution="Sentinel-1 GRD | Copernicus"
-            />
-          )}
 
-          {/* Flood (year) Layer */}
-          {showFlood && (
-            <TileLayer
-              url={`http://localhost:8000/api/v1/gee/flood/tiles/flood_${dateRange[1]}/{z}/{x}/{y}`}
-              opacity={floodOpacity}
-              attribution="Sentinel-1 GRD | Copernicus"
-            />
-          )}
-
-          {/* Commodity Layers */}
-          {showRubber && (
-            <TileLayer
-              url="http://localhost:8000/api/v1/gee/commodity/tiles/rubber/{z}/{x}/{y}"
-              opacity={rubberOpacity}
-              attribution="FDP Rubber"
-            />
-          )}
-          {showPalm && (
-            <TileLayer
-              url="http://localhost:8000/api/v1/gee/commodity/tiles/palm/{z}/{x}/{y}"
-              opacity={palmOpacity}
-              attribution="FDP Palm Oil"
-            />
-          )}
-          {showCocoa && (
-            <TileLayer
-              url="http://localhost:8000/api/v1/gee/commodity/tiles/cocoa/{z}/{x}/{y}"
-              opacity={cocoaOpacity}
-              attribution="FDP Cocoa"
-            />
-          )}
-          {showCoffee && (
-            <TileLayer
-              url="http://localhost:8000/api/v1/gee/commodity/tiles/coffee/{z}/{x}/{y}"
-              opacity={coffeeOpacity}
-              attribution="FDP Coffee"
-            />
-          )}
-
-          {/* Selected District Polygon */}
-          {selectedDistrict && (() => {
-            const geom = selectedDistrict.geometry;
-            
-            // Handle MultiPolygon
-            if (geom && geom.type === 'MultiPolygon' && geom.coordinates) {
-              return geom.coordinates.map((polygonCoords: any, idx: number) => {
-                if (polygonCoords[0]) {
-                  const coords = polygonCoords[0].map((c: any) => [c[1], c[0]]);
-                  return (
-                    <Polygon
-                      key={`polygon-${idx}`}
-                      positions={coords}
-                      pathOptions={{
-                        color: '#8B5C2A',
-                        fillColor: '#D2B48C',
-                        fillOpacity: 0.25,
-                        weight: 3,
-                      }}
-                      data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
-                    />
-                  );
-                }
-                return null;
-              });
-            }
-            
-            // Handle GeometryCollection
-            if (geom && geom.type === 'GeometryCollection' && geom.geometries) {
-              const poly = geom.geometries.find((g: any) => g.type === 'Polygon');
-              if (poly && poly.coordinates && poly.coordinates[0]) {
-                const coords = poly.coordinates[0].map((c: any) => [c[1], c[0]]);
-                return (
-                  <Polygon
-                    positions={coords}
-                    pathOptions={{
-                      color: '#8B5C2A',
-                      fillColor: '#D2B48C',
-                      fillOpacity: 0.25,
-                      weight: 3,
-                    }}
-                    data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
-                  />
-                );
-              }
-            }
-            
-            // Handle direct Polygon type
-            if (geom && geom.type === 'Polygon' && geom.coordinates && geom.coordinates[0]) {
-              const coords = geom.coordinates[0].map((c: any) => [c[1], c[0]]);
-              return (
-                <Polygon
-                  positions={coords}
-                  pathOptions={{
-                    color: '#8B5C2A',
-                    fillColor: '#D2B48C',
-                    fillOpacity: 0.25,
-                    weight: 3,
-                  }}
-                  data-testid={`polygon-district-${selectedDistrict.gaul2_code}`}
-                />
-              );
-            }
-            
-            return null;
+          {/* District Boundary Layer */}
+          {selectedDistrict && showBoundary && (() => {
+            const gaul_feature = { type: 'Feature' as const, geometry: selectedDistrict.geometry, properties: selectedDistrict.properties };
+            return <GeoJSON key={`boundary-${selectedDistrict.gaul2_code}`} data={gaul_feature} style={BOUNDARY_STYLE} />;
           })()}
+
+          {/* Flood Data Layer - GEE Tiles */}
+          {selectedDistrict && showFlood && (
+            <TileLayer
+              url={getTileUrl('flood', 'flood_hazard', selectedDistrict.gaul1_name, selectedDistrict.gaul2_name)}
+              opacity={0.7}
+              zIndex={10}
+            />
+          )}
+
+          {/* Landslide Data Layer - GEE Tiles */}
+          {selectedDistrict && showLandslide && (
+            <TileLayer
+              url={getTileUrl('landslide', 'landslide_nov_dec_2025', selectedDistrict.gaul1_name, selectedDistrict.gaul2_name)}
+              opacity={0.7}
+              zIndex={20}
+            />
+          )}
+
+          {/* Cocoa Plantation Layer - GEE Tiles */}
+          {selectedDistrict && showCocoa && (
+            <TileLayer
+              url={getTileUrl('commodity', 'cocoa', selectedDistrict.gaul1_name, selectedDistrict.gaul2_name)}
+              opacity={0.6}
+              zIndex={30}
+            />
+          )}
+
+          {/* Coffee Plantation Layer - GEE Tiles */}
+          {selectedDistrict && showCoffee && (
+            <TileLayer
+              url={getTileUrl('commodity', 'coffee', selectedDistrict.gaul1_name, selectedDistrict.gaul2_name)}
+              opacity={0.6}
+              zIndex={30}
+            />
+          )}
 
           {/* Uploaded GeoJSON Polygon */}
           {uploadedGeojson && !selectedDistrict && (
@@ -384,109 +352,7 @@ export function MapView({
         {/* Modern Layer Controls & Legend only after data uploaded */}
         {uploadedGeojson && (
           <div className="absolute top-4 right-4 z-[1000] flex flex-col gap-3 items-end">
-            {/* References Button */}
-            <button
-              className="bg-white/95 rounded-xl shadow-lg border px-4 py-2 min-w-[180px] max-w-[240px] mb-2 font-bold text-xs text-primary flex items-center gap-2 hover:bg-primary/10 transition"
-              onClick={() => setShowReferences(true)}
-              type="button"
-            >
-              <svg width="18" height="18" fill="none" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10" stroke="#4F46E5" strokeWidth="1.5" />
-                <path
-                  d="M8 12l2 2 4-4"
-                  stroke="#4F46E5"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              References
-            </button>
-
-            {/* References Modal */}
-            {showReferences && (
-              <div className="fixed inset-0 z-[2000] flex items-center justify-center bg-black/40">
-                <div className="bg-white rounded-xl shadow-2xl border w-full max-w-2xl p-6 relative">
-                  <button
-                    className="absolute top-2 right-2 text-gray-400 hover:text-gray-700 text-xl font-bold"
-                    onClick={() => setShowReferences(false)}
-                    aria-label="Close"
-                  >
-                    ×
-                  </button>
-                  <div className="font-bold text-lg text-primary mb-4">References</div>
-                  <div className="space-y-6 text-xs">
-                    <div>
-                      <div className="font-semibold mb-1">
-                        1. Source: Global Forest Watch (GFW) Primary Humid Tropical Forest
-                      </div>
-                      <div className="grid grid-cols-4 gap-2 border-b pb-2 mb-2">
-                        <div className="font-medium">Classification Type</div>
-                        <div>Binary</div>
-                        <div className="font-medium">Classification</div>
-                        <div>Primary Humid Tropical Forest</div>
-                        <div className="font-medium">Attributes and Descriptions</div>
-                        <div className="col-span-3">
-                          Intact tropical forest ecosystems that have not been significantly altered by human
-                          activities, characterized by high biodiversity, carbon storage, and essential ecosystem
-                          functions.
-                        </div>
-                        <div className="font-medium">How Guidance Informed Proxy</div>
-                        <div className="col-span-3">
-                          Identified primary humid tropical forests based on continuous tree cover in tropical
-                          regions, using remote sensing to detect undisturbed forest ecosystems. This dataset focuses
-                          on areas with minimal human impact and intact ecosystems.
-                        </div>
-                        <div className="font-medium">Limitations of Proxy</div>
-                        <div className="col-span-3">
-                          Difficult to assess areas with minor human activities or forest degradation that does not
-                          fully remove tree cover. May miss small-scale disturbances or secondary regrowth that
-                          resembles primary forests.
-                        </div>
-                      </div>
-                    </div>
-                    <div>
-                      <div className="font-semibold mb-1">
-                        2. Source: EC JRC Global Map of Forest Cover 2020, V1.
-                      </div>
-                      <div className="grid grid-cols-4 gap-2 border-b pb-2 mb-2">
-                        <div className="font-medium">Classification Type</div>
-                        <div>Binary</div>
-                        <div className="font-medium">Classification</div>
-                        <div>Global Forest Cover</div>
-                        <div className="font-medium">Attributes and Descriptions</div>
-                        <div className="col-span-3">
-                          A binary classification of forest (tree cover &gt;30%) and non-forest land cover, based on
-                          satellite imagery from 2020. Provides a global perspective of tree cover distribution across
-                          all types of forests.
-                        </div>
-                        <div className="font-medium">How Guidance Informed Proxy</div>
-                        <div className="col-span-3">
-                          Mapped forest cover globally using a simple threshold (tree cover &gt;30%) to distinguish
-                          between forested and non-forested areas. Used as a baseline to identify overall forested
-                          areas, not necessarily distinguishing forest types or management levels.
-                        </div>
-                        <div className="font-medium">Limitations of Proxy</div>
-                        <div className="col-span-3">
-                          Does not differentiate between forest types (e.g., primary, secondary, or plantations).
-                          Simple thresholding can misclassify sparse forests or areas with canopy gaps. Provides no
-                          information on forest management or ecosystem health.
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex justify-end gap-2 mt-6">
-                    <button
-                      className="bg-primary text-white px-4 py-2 rounded shadow hover:bg-primary/90 text-xs font-semibold"
-                      onClick={() => setShowReferences(false)}
-                    >
-                      Close
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
+            
             {/* Basemap Switcher */}
             <div className="bg-white/95 rounded-xl shadow-lg border px-4 py-2 min-w-[180px] max-w-[240px] mb-2">
               <div className="font-bold text-xs mb-2 text-primary flex items-center gap-2">
@@ -537,263 +403,90 @@ export function MapView({
                 </button>
               </div>
             </div>
-
-            {/* Flood & Commodity Layers */}
-            <div className="bg-white/95 rounded-xl shadow-lg border px-4 py-3 min-w-[230px] max-w-[280px]">
-              <div className="font-bold text-xs mb-2 text-primary flex items-center gap-2">
-                <svg width="18" height="18" fill="none" viewBox="0 0 24 24">
-                  <path
-                    d="M3 17.25V21h3.75"
-                    stroke="#4F46E5"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M21 6.75V3h-3.75"
-                    stroke="#4F46E5"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M3 3l7.5 7.5M21 21l-7.5-7.5"
-                    stroke="#4F46E5"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                Flood & Commodity Layers
-              </div>
-
-              <div className="flex flex-col gap-3">
-                {/* Flood Layers */}
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={showFloodHazard}
-                    onChange={(e) => setShowFloodHazard(e.target.checked)}
-                  />
-                  <span className="flex items-center gap-1">
-                    <span className="w-3 h-3 rounded bg-pink-300 inline-block border" />
-                    Flood Hazard Index
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={floodHazardOpacity}
-                    onChange={(e) => setFloodHazardOpacity(Number(e.target.value))}
-                    className="ml-auto"
-                    style={{ width: 60 }}
-                  />
-                </label>
-
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={showPermanentWater}
-                    onChange={(e) => setShowPermanentWater(e.target.checked)}
-                  />
-                  <span className="flex items-center gap-1">
-                    <span className="w-3 h-3 rounded bg-blue-500 inline-block border" />
-                    Permanent Water
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={permanentWaterOpacity}
-                    onChange={(e) => setPermanentWaterOpacity(Number(e.target.value))}
-                    className="ml-auto"
-                    style={{ width: 60 }}
-                  />
-                </label>
-
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={showFlood}
-                    onChange={(e) => setShowFlood(e.target.checked)}
-                  />
-                  <span className="flex items-center gap-1">
-                    <span className="w-3 h-3 rounded bg-cyan-400 inline-block border" />
-                    Flood (2023)
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={floodOpacity}
-                    onChange={(e) => setFloodOpacity(Number(e.target.value))}
-                    className="ml-auto"
-                    style={{ width: 60 }}
-                  />
-                </label>
-
-                {/* Commodity Layers */}
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={showRubber}
-                    onChange={(e) => setShowRubber(e.target.checked)}
-                  />
-                  <span className="flex items-center gap-1">
-                    <span className="w-3 h-3 rounded bg-[#8B4513] inline-block border" />
-                    Rubber
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={rubberOpacity}
-                    onChange={(e) => setRubberOpacity(Number(e.target.value))}
-                    className="ml-auto"
-                    style={{ width: 60 }}
-                  />
-                </label>
-
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={showPalm}
-                    onChange={(e) => setShowPalm(e.target.checked)}
-                  />
-                  <span className="flex items-center gap-1">
-                    <span className="w-3 h-3 rounded bg-[#228B22] inline-block border" />
-                    Palm Oil
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={palmOpacity}
-                    onChange={(e) => setPalmOpacity(Number(e.target.value))}
-                    className="ml-auto"
-                    style={{ width: 60 }}
-                  />
-                </label>
-
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={showCocoa}
-                    onChange={(e) => setShowCocoa(e.target.checked)}
-                  />
-                  <span className="flex items-center gap-1">
-                    <span className="w-3 h-3 rounded bg-[#654321] inline-block border" />
-                    Cocoa
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={cocoaOpacity}
-                    onChange={(e) => setCocoaOpacity(Number(e.target.value))}
-                    className="ml-auto"
-                    style={{ width: 60 }}
-                  />
-                </label>
-
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <input
-                    type="checkbox"
-                    checked={showCoffee}
-                    onChange={(e) => setShowCoffee(e.target.checked)}
-                  />
-                  <span className="flex items-center gap-1">
-                    <span className="w-3 h-3 rounded bg-[#6F4E37] inline-block border" />
-                    Coffee
-                  </span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={1}
-                    step={0.05}
-                    value={coffeeOpacity}
-                    onChange={(e) => setCoffeeOpacity(Number(e.target.value))}
-                    className="ml-auto"
-                    style={{ width: 60 }}
-                  />
-                </label>
-              </div>
-            </div>
-
-            {/* Modern Legend - card style, icons, white dominant */}
-            <div className="bg-white/95 rounded-xl shadow-lg border px-4 py-3 min-w-[230px] max-w-[280px] text-[11px]">
-              <div className="font-bold mb-2 text-primary flex items-center gap-2">
-                <svg width="18" height="18" fill="none" viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="10" stroke="#4F46E5" strokeWidth="1.5" />
-                  <path
-                    d="M8 12l2 2 4-4"
-                    stroke="#4F46E5"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                Legend
-              </div>
-              <div className="grid grid-cols-2 gap-x-2 gap-y-1">
-                <div className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-[#8B5C2A] inline-block border" />
-                  Upload Area
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-pink-300 inline-block border" />
-                  Flood Hazard
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-blue-500 inline-block border" />
-                  Permanent Water
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-cyan-400 inline-block border" />
-                  Flood (2023)
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-red-500 inline-block border" />
-                  Heavy
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-orange-500 inline-block border" />
-                  Medium
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-yellow-500 inline-block border" />
-                  Light
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-green-500 inline-block border" />
-                  Safe
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-[#8B4513] inline-block border" />
-                  Rubber
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-[#228B22] inline-block border" />
-                  Palm Oil
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-[#654321] inline-block border" />
-                  Cocoa
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="w-3 h-3 rounded bg-[#6F4E37] inline-block border" />
-                  Coffee
-                </div>
-              </div>
-            </div>
           </div>
         )}
+
+          {/* Layer Controls - Moved to Left */}
+          {uploadedGeojson && (
+          <div className="absolute top-4 left-4 z-[1000] bg-white/95 rounded-xl shadow-lg border px-4 py-3 min-w-[220px] max-w-[260px]">
+              <div className="font-bold text-xs mb-3 text-primary flex items-center gap-2">
+                <svg width="18" height="18" fill="none" viewBox="0 0 24 24">
+                  <path d="M3 6h18M3 12h18M3 18h18" stroke="#4F46E5" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                Layers
+              </div>
+
+              <div className="space-y-3">
+                {/* Flood Toggle */}
+                <div className="flex flex-col gap-1">
+                  <div className="flex items-center justify-between">
+                    <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                      <div className={`w-5 h-5 rounded flex items-center justify-center transition-colors ${showFlood ? 'bg-green-500 text-white' : 'bg-white border border-gray-300'}`}>
+                        {showFlood && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>}
+                      </div>
+                      <input type="checkbox" className="hidden" checked={showFlood} onChange={(e) => setShowFlood(e.target.checked)} />
+                      <span>Flood Hazard</span>
+                    </label>
+                  </div>
+                  {/* Legend Gradient */}
+                  <div className="pl-7 pr-1">
+                    <div className="flex h-2 w-full rounded-sm overflow-hidden">
+                      <div className="flex-1" style={{ backgroundColor: '#FAE7E8' }}></div>
+                      <div className="flex-1" style={{ backgroundColor: '#FAD6D9' }}></div>
+                      <div className="flex-1" style={{ backgroundColor: '#FAB3B7' }}></div>
+                      <div className="flex-1" style={{ backgroundColor: '#FB9A9C' }}></div>
+                      <div className="flex-1" style={{ backgroundColor: '#FB7D7E' }}></div>
+                    </div>
+                    <div className="flex justify-between text-[9px] text-gray-500 mt-0.5">
+                      <span>Very low</span>
+                      <span>Very high</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Landslide Toggle */}
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                    <div className={`w-5 h-5 rounded flex items-center justify-center transition-colors ${showLandslide ? 'bg-green-500 text-white' : 'bg-white border border-gray-300'}`}>
+                      {showLandslide && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>}
+                    </div>
+                    <input type="checkbox" className="hidden" checked={showLandslide} onChange={(e) => setShowLandslide(e.target.checked)} />
+                    <span>Landslide</span>
+                  </label>
+                  <div className="w-5 h-5 rounded bg-orange-400/50 border border-orange-400"></div>
+                </div>
+
+                <div className="h-px bg-gray-200 my-2"></div>
+                
+                <div className="font-semibold text-xs text-gray-700 mb-2">Commodity</div>
+
+                {/* Cocoa Toggle */}
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                    <div className={`w-5 h-5 rounded flex items-center justify-center transition-colors ${showCocoa ? 'bg-green-500 text-white' : 'bg-white border border-gray-300'}`}>
+                      {showCocoa && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>}
+                    </div>
+                    <input type="checkbox" className="hidden" checked={showCocoa} onChange={(e) => setShowCocoa(e.target.checked)} />
+                    <span>Cocoa</span>
+                  </label>
+                  <div className="w-5 h-5 rounded bg-[#00994C]"></div>
+                </div>
+
+                {/* Coffee Toggle */}
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+                    <div className={`w-5 h-5 rounded flex items-center justify-center transition-colors ${showCoffee ? 'bg-green-500 text-white' : 'bg-white border border-gray-300'}`}>
+                      {showCoffee && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>}
+                    </div>
+                    <input type="checkbox" className="hidden" checked={showCoffee} onChange={(e) => setShowCoffee(e.target.checked)} />
+                    <span>Coffee</span>
+                  </label>
+                  <div className="w-5 h-5 rounded bg-[#66CC80]"></div>
+                </div>
+
+              </div>
+            </div>
+          )}
       </div>
     </>
   );
